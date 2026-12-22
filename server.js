@@ -209,7 +209,14 @@ async function getLiveData(routes = null, forceRefresh = false) {
         if (entity.tripUpdate) {
           const t = entity.tripUpdate;
           const route = t.trip && t.trip.routeId || null;
-          const updates = t.stopTimeUpdate || [];
+          const updates = (t.stopTimeUpdate || []).slice().sort((a, b) => Number(a.stopSequence || 0) - Number(b.stopSequence || 0));
+          // NYCT's first stop-time update is the stop the train is currently
+          // approaching, stopped at, or about to leave.
+          const firstUpdate = updates[0] || null;
+          const currentLocationStopId = firstUpdate && firstUpdate.stopId || null;
+          const currentLocation = currentLocationStopId
+            ? (stopNameIndex.get(currentLocationStopId) || stopNameIndex.get(currentLocationStopId.replace(/[NS]$/, "")) || null)
+            : null;
           const lastUpdate = updates.reduce((last, item) => {
             if (!last) return item;
             const a = Number(item.stopSequence || 0), b = Number(last.stopSequence || 0);
@@ -246,6 +253,7 @@ async function getLiveData(routes = null, forceRefresh = false) {
               route,
               tripId,
               headsign: resolvedHeadsign,
+              currentLocation,
               nextStop: nextStopName,
               stopId: stop.stopId || null,
               stopSequence: stop.stopSequence == null ? null : Number(stop.stopSequence),
