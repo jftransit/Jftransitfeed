@@ -114,8 +114,7 @@ async function loadStationsInternal() {
         }
       });
       lastStopByTrip.forEach((terminal, tripId) => {
-        const stop = rows.find(row => row.stop_id === terminal.stopId);
-        const parentId = stop && stop.parent_station || terminal.stopId;
+        const parentId = parentByStop.get(terminal.stopId) || terminal.stopId;
         const terminalName = stopNames.get(parentId) || stopNames.get(terminal.stopId);
         if (terminalName) tripTerminals.set(tripId, terminalName);
       });
