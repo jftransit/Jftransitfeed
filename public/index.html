@@ -130,6 +130,10 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 .booth-computer{position:absolute;z-index:40;left:10px;top:10px;width:min(370px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;margin:0;box-shadow:0 14px 36px #000d;border:2px solid #8b9aa8}.booth-computer-content{max-height:220px;overflow:auto}.booth-computer[hidden]{display:none!important}
 .booth-howto{display:grid;gap:5px;margin:8px 0 10px;padding:10px;border:1px solid #6d5d2a;border-radius:10px;background:#292719}.booth-howto strong{color:#f5d45c;font-size:10px}.booth-howto span{font-size:10px;line-height:1.4;color:#d9dee5}
 @media(max-width:480px){.booth-computer{width:calc(100% - 14px);left:7px;top:7px;max-height:calc(100% - 14px)}.booth-computer-content{max-height:190px}}
+
+.booth-howto{display:grid;gap:5px;margin:8px 0 10px;padding:10px;border:1px solid #6d5d2a;border-radius:10px;background:#292719}.booth-howto strong{color:#f5d45c;font-size:10px}.booth-howto span{font-size:10px;line-height:1.4;color:#d9dee5}
+.booth-waiting-chairs{position:absolute;left:465px;top:365px;display:flex;gap:9px;align-items:flex-end;height:43px}.booth-waiting-chairs[hidden],.booth-trash-bin[hidden],.booth-vending[hidden],.booth-clock[hidden]{display:none!important}.booth-waiting-chairs i{display:block;width:28px;height:20px;border:3px solid #c1c8cc;border-radius:5px;background:linear-gradient(#d9e0e3,#59636b);box-shadow:0 16px 0 -5px #313a42,0 21px 0 -7px #aab2b8}
+.booth-trash-bin{position:absolute;left:615px;top:365px;width:29px;height:39px;border:3px solid #9ba6ad;border-radius:4px 4px 7px 7px;background:#245c54;color:#d4f2e7;text-align:center;font-size:19px;padding-top:5px}.booth-vending{position:absolute;left:825px;top:350px;width:52px;height:78px;border:4px solid #c4cbd0;border-radius:5px;background:linear-gradient(90deg,#123b56,#246d91);color:#f7d75a;text-align:center;font-size:10px;font-weight:1000;padding-top:15px}.booth-clock{position:absolute;left:980px;top:85px;width:43px;height:43px;border:4px solid #c5cbd0;border-radius:50%;background:#f2eee0;color:#18212a;display:grid;place-items:center;font-size:9px;font-weight:1000}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script></head>
 <body>
 <header><a class="brand-link" href="/" aria-label="JF Transit Live home"><div class="brand"><div class="mark">JF</div><div><strong>JF TRANSIT LIVE</strong><small>NYC • RAIL • TRANSIT</small></div></div></a><div class="header-actions"><button class="header-link" id="bus-nav" type="button">BUS ROUTES ↗</button></div></header>
@@ -207,7 +211,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
       <div class="booth-station-column column-one"></div><div class="booth-station-column column-two"></div><div class="booth-station-column column-three"></div>
       <div class="booth-turnstiles"><div class="booth-gate-label">FARE CONTROL</div><div class="booth-gate-row"><span></span><span></span><span></span><span></span></div><small>JFCARDS · TAP / SWIPE</small></div>
       <div class="booth-stairs"><div>⬇</div><strong>TO TRAINS</strong><small>PLATFORM LEVEL</small></div>
-      <div class="booth-bench"><i></i><i></i><i></i></div><div class="booth-map-board">SYSTEM MAP</div>
+      <div class="booth-bench"><i></i><i></i><i></i></div><div class="booth-waiting-chairs" id="furn-chairs" hidden><i></i><i></i><i></i></div><div class="booth-trash-bin" id="furn-bin" hidden>♻</div><div class="booth-vending" id="furn-vending" hidden>JFC<br>DRINKS</div><div class="booth-clock" id="furn-clock" hidden>10:10</div><div class="booth-map-board">SYSTEM MAP</div>
       <div class="booth-customer-world" id="booth-customer-world"><span class="booth-person-head"></span><span class="booth-person-body"></span><span class="booth-person-legs"></span><small>CUSTOMER</small></div>
       <div class="booth-player-world" id="booth-player" style="left:150px;top:250px"><span class="booth-person-head"></span><span class="booth-person-body"></span><span class="booth-person-arm"></span><span class="booth-person-legs"></span></div>
       <div class="booth-interact-hint" id="booth-interact-hint">E · INTERACT</div>
@@ -215,7 +219,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
     <div class="booth-computer" id="booth-computer" hidden><div class="booth-computer-head"><div><small>JF TRANSIT OPERATIONS NETWORK</small><strong>BOOTH MANAGEMENT SYSTEM</strong></div><button type="button" id="booth-computer-close">✕</button></div><div class="booth-computer-tabs"><button type="button" class="active" data-booth-tab="orders">Fare cards</button><button type="button" data-booth-tab="station">Station shop</button><button type="button" data-booth-tab="upgrades">Upgrades</button><button type="button" data-booth-tab="staff">Staff</button></div><div class="booth-computer-content" id="booth-computer-content"></div></div>
   </div>
   <div class="booth-movement"><button type="button" data-booth-move="left" aria-label="Walk left">◀</button><div><button type="button" data-booth-move="up" aria-label="Walk up">▲</button><button type="button" data-booth-move="down" aria-label="Walk down">▼</button></div><button type="button" data-booth-move="right" aria-label="Walk right">▶</button></div>
-  <div class="booth-howto"><strong>START HERE</strong><span>1. Walk to the computer inside the booth and press E to shop.</span><span>2. Exit through the doorway marked EXIT TO STATION.</span><span>3. Return to the service window and press E to serve a customer.</span></div><div class="booth-customer-panel">
+  <div class="booth-howto"><strong>START HERE</strong><span>1. Walk to the computer inside the booth and press E to shop.</span><span>2. Exit through the doorway marked EXIT TO STATION.</span><span>3. Return to the service window and press E to serve a customer.</span></div><div class="booth-howto"><strong>START HERE</strong><span>1. Walk to the computer inside the booth and press E to shop.</span><span>2. Exit through the doorway marked EXIT TO STATION.</span><span>3. Return to the service window and press E to serve a customer.</span></div><div class="booth-customer-panel">
     <div class="booth-customer-top"><div><small>CUSTOMER AT WINDOW</small><strong id="booth-customer-name">Waiting for customer…</strong></div><div class="booth-patience"><span>PATIENCE</span><b id="booth-patience">—</b></div></div>
     <div class="booth-request" id="booth-request">Open the booth to welcome your first customer.</div>
     <div class="booth-ticket-options" id="booth-ticket-options"><button type="button" disabled>Waiting…</button></div>
@@ -224,7 +228,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
   </div>
   <div class="booth-lower">
     <div class="booth-inventory"><div class="booth-panel-title"><strong>Booth Inventory</strong><span id="booth-stock-total">Stock: 0</span></div><div id="booth-stock-list"></div></div>
-    <div class="booth-tools"><div class="booth-panel-title"><strong>Booth Computer</strong><span class="booth-online">● ONLINE</span></div><p>Order supplies, upgrade your booth, and manage staff from your computer.</p><button type="button" id="booth-computer-open">🖥️ Log into computer</button><div class="booth-unlocks" id="booth-unlocks">Next unlock: additional inventory and booth upgrades.</div></div>
+    <div class="booth-tools"><div class="booth-panel-title"><strong>How to play</strong><span class="booth-online">● READY</span></div><p>Walk up to the computer physically inside the ticket booth and press E. Use Station shop to buy waiting chairs and supplies.</p><button type="button" id="booth-computer-open">📍 Go to booth computer</button><div class="booth-unlocks" id="booth-unlocks">Next unlock: additional inventory and booth upgrades.</div></div>
   </div>
     <div class="booth-level-footer"><div><strong id="booth-level-title">Level 1 · Getting Started</strong><span id="booth-level-description">Serve 5 customers to complete your first shift.</span></div><div class="booth-progress"><span id="booth-progress-fill"></span></div></div>
   <p class="booth-tip">Tip: Listen to what each customer asks for and select the matching fare product. Keep enough stock on hand so you don't lose a sale.</p>
@@ -665,6 +669,7 @@ const boothCustomers=[
  {name:"Avery",item:"omny",ask:"I'd like to buy JFCARDS Contactless."}
 ];
 let boothLevel=1,boothCash=100,boothRep=100,boothServed=0,boothShiftServed=0,boothCustomer=null,boothPatience=100,boothTimer=null,boothBusy=false,boothStaff=0,boothWatchers=0,boothExpansion=0,boothTab="orders",boothCustomerIndex=0;
+const boothFurnishings=[{id:"chairs",name:"3 waiting chairs",desc:"Add a waiting area beside the fare gates.",cost:85},{id:"bin",name:"Station trash bin",desc:"Keep the concourse clean.",cost:35},{id:"vending",name:"Drink vending machine",desc:"Install a vending machine.",cost:120},{id:"clock",name:"Station wall clock",desc:"Add a clock to the concourse wall.",cost:55}];
 const boothGoals=[5,8,10,12,15,18];
 const boothLevelNames=["Getting Started","A Busier Booth","More Fare Options","Modern Payments","Station Upgrade","Booth Supervisor"];
 function boothFeedback(message){$("booth-feedback").textContent=message;}
@@ -692,12 +697,16 @@ function boothRenderComputer(){
   const upgrades=[{id:"expand1",name:"Expand booth counter",desc:"More room and a larger service window.",cost:150,level:2,done:boothExpansion>=1},{id:"expand2",name:"Upgrade to large booth",desc:"A wider booth with room for more staff.",cost:350,level:4,done:boothExpansion>=2}];
   content.innerHTML=upgrades.map(up=>'<div class="booth-shop-row"><div><strong>'+up.name+'</strong><small>'+up.desc+' · Unlocks at level '+up.level+'</small></div><button type="button" data-booth-upgrade="'+up.id+'" '+(up.done||boothLevel<up.level||boothCash<up.cost?'disabled':'')+'>'+(up.done?'Purchased':'Buy $'+up.cost)+'</button></div>').join("");
   content.querySelectorAll("[data-booth-upgrade]").forEach(button=>button.addEventListener("click",()=>boothBuyUpgrade(button.dataset.boothUpgrade)));
- }else{
+ }else if(boothTab==="staff"){
   const staffOptions=[{id:"agent",name:"Hire another ticket agent",desc:"An extra agent helps serve the queue. Unlocks at level 3.",cost:250,count:boothStaff,level:3},{id:"watcher",name:"Hire fare-evasion watcher",desc:"A staff member monitors the turnstiles and reduces fare-evasion losses. Unlocks at level 4.",cost:300,count:boothWatchers,level:4}];
   content.innerHTML=staffOptions.map(staff=>'<div class="booth-shop-row"><div><strong>'+staff.name+'</strong><small>'+staff.desc+' · Hired: '+staff.count+'</small></div><button type="button" data-booth-hire="'+staff.id+'" '+(boothLevel<staff.level||boothCash<staff.cost?'disabled':'')+'>'+(staff.count?'Hire another':'Hire')+' · $'+staff.cost+'</button></div>').join("");
   content.querySelectorAll("[data-booth-hire]").forEach(button=>button.addEventListener("click",()=>boothHire(button.dataset.boothHire)));
+ }else{
+  content.innerHTML=boothFurnishings.map(item=>{const prop=$("furn-"+item.id),owned=prop&&!prop.hidden;return '<div class="booth-shop-row"><div><strong>'+item.name+'</strong><small>'+item.desc+' · Station furnishing</small></div><button type="button" data-booth-furn="'+item.id+'" '+(owned||boothCash<item.cost?"disabled":"")+'>'+(owned?"Installed":"Buy $"+item.cost)+'</button></div>';}).join("");
+  content.querySelectorAll("[data-booth-furn]").forEach(button=>button.addEventListener("click",()=>boothBuyFurnishing(button.dataset.boothFurn)));
  }
 }
+function boothBuyFurnishing(id){const item=boothFurnishings.find(x=>x.id===id),prop=$("furn-"+id);if(!item||!prop||!prop.hidden)return;if(boothCash<item.cost){boothFeedback("Not enough cash. Serve more customers to earn more.");return;}boothCash-=item.cost;prop.hidden=false;boothRenderStats();boothRenderComputer();boothFeedback(item.name+" purchased and installed in your station.");}
 let boothPendingOrder=null;
 function boothOrder(id,qty){
  const item=boothItem(id);if(!item||!boothUnlocked(item))return;
@@ -766,7 +775,7 @@ function boothCompleteLevel(){
  $("booth-request").textContent="New level unlocked. Start serving your next shift!";
 }
 $("booth-next-customer").addEventListener("click",()=>{if(boothShiftServed>=boothGoals[Math.min(boothLevel-1,boothGoals.length-1)]){boothCompleteLevel();return;}boothOpenCustomer();});
-$("booth-computer-open").addEventListener("click",()=>{boothPlayerX=180;boothPlayerY=145;boothRenderPlayer();$("booth-computer").hidden=false;boothRenderComputer();$("booth-computer").scrollIntoView({behavior:"smooth",block:"nearest"});});
+$("booth-computer-open").addEventListener("click",()=>{boothPlayerX=180;boothPlayerY=195;boothRenderPlayer();$("booth-computer").hidden=false;boothRenderComputer();boothFeedback("You are at the computer inside the booth. Choose Fare cards or Station shop.");});
 $("booth-computer-close").addEventListener("click",()=>{$("booth-computer").hidden=true;});
 document.querySelectorAll("[data-booth-tab]").forEach(button=>button.addEventListener("click",()=>{boothTab=button.dataset.boothTab;boothRenderComputer();}));
 
@@ -774,7 +783,7 @@ let boothPlayerX=150,boothPlayerY=250,boothCameraX=0,boothCameraY=0,boothHeldKey
 const boothViewport=$("booth-world-viewport"),boothWorld=$("booth-world"),boothPlayer=$("booth-player");
 function boothNear(x,y,range=58){return Math.hypot(boothPlayerX-x,boothPlayerY-y)<range;}
 function boothUpdateCamera(){const vw=boothViewport.clientWidth,vh=boothViewport.clientHeight;boothCameraX=Math.max(0,Math.min(1100-vw,boothPlayerX-vw/2));boothCameraY=Math.max(0,Math.min(470-vh,boothPlayerY-vh/2));boothWorld.style.transform=`translate3d(${-boothCameraX}px,${-boothCameraY}px,0)`;}
-function boothSetZone(){const zone=boothPlayerX<350?"booth":"station";if(zone!==boothLastZone){boothLastZone=zone;$("booth-zone").textContent=zone==="booth"?"📍 TICKET BOOTH · INSIDE":"📍 SUBWAY STATION · CONCOURSE";}const hint=$("booth-interact-hint");let message="";if(boothNear(180,145,78))message="E · USE BOOTH COMPUTER";else if(boothNear(300,255,78))message="E · SERVE CUSTOMER";if(message){hint.textContent=message;hint.style.display="block";hint.style.left=(boothPlayerX-45)+"px";hint.style.top=(boothPlayerY-76)+"px";}else hint.style.display="none";}
+function boothSetZone(){const zone=boothPlayerX<350?"booth":"station";if(zone!==boothLastZone){boothLastZone=zone;$("booth-zone").textContent=zone==="booth"?"📍 TICKET BOOTH · INSIDE":"📍 SUBWAY STATION · CONCOURSE";}const hint=$("booth-interact-hint");let message="";if(boothNear(180,145,82))message="E · USE COMPUTER";else if(boothNear(300,255,78))message="E · SERVE CUSTOMER";if(message){hint.textContent=message;hint.style.display="block";hint.style.left=(boothPlayerX-45)+"px";hint.style.top=(boothPlayerY-76)+"px";}else hint.style.display="none";}
 function boothRenderPlayer(){boothPlayer.style.left=boothPlayerX+"px";boothPlayer.style.top=boothPlayerY+"px";boothUpdateCamera();boothSetZone();}
 function boothStep(){let dx=0,dy=0;const keys=boothHeldKeys;if(keys.has("left"))dx--;if(keys.has("right"))dx++;if(keys.has("up"))dy--;if(keys.has("down"))dy++;if(!dx&&!dy){boothPlayer.classList.remove("walking");return;}const length=Math.hypot(dx,dy)||1;dx=dx/length*3.2;dy=dy/length*3.2;const nx=Math.max(38,Math.min(1060,boothPlayerX+dx)),ny=Math.max(38,Math.min(430,boothPlayerY+dy));const crossing=nx>330&&nx<360;if(crossing&&(ny<190||ny>310)){}else boothPlayerX=nx;boothPlayerY=ny;boothPlayer.classList.add("walking");boothRenderPlayer();}
 function boothStartMove(direction){boothHeldKeys.add(direction);if(!boothMoveLoop)boothMoveLoop=setInterval(boothStep,16);boothStep();}
@@ -784,7 +793,7 @@ document.addEventListener("keydown",event=>{if($("booth-game").hidden||$("booth-
 document.addEventListener("keyup",event=>{const direction=boothKeyMap[event.key];if(direction)boothStopMove(direction);});
 window.addEventListener("blur",()=>{boothHeldKeys.clear();if(boothMoveLoop){clearInterval(boothMoveLoop);boothMoveLoop=null;}boothPlayer.classList.remove("walking");});
 document.querySelectorAll("[data-booth-move]").forEach(button=>{const direction=button.dataset.boothMove;button.addEventListener("pointerdown",event=>{event.preventDefault();button.setPointerCapture?.(event.pointerId);boothStartMove(direction);});const stop=event=>{event.preventDefault();boothStopMove(direction);};button.addEventListener("pointerup",stop);button.addEventListener("pointercancel",stop);button.addEventListener("lostpointercapture",()=>boothStopMove(direction));});
-function boothInteract(){if(boothNear(180,145,78)){if($("booth-computer").hidden){$("booth-computer").hidden=false;boothRenderComputer();boothFeedback("Computer logged in. Select inventory, upgrades, or staff.");}else $("booth-computer").hidden=true;return;}if(boothNear(300,255,78)){if(!boothBusy)boothOpenCustomer();else boothFeedback("Serve the customer waiting at the window.");return;}boothFeedback("Walk up to the computer or customer window to interact.");}
+function boothInteract(){if(boothNear(180,145,82)){if($("booth-computer").hidden){$("booth-computer").hidden=false;boothRenderComputer();boothFeedback("Computer logged in. Select inventory, upgrades, or staff.");}else $("booth-computer").hidden=true;return;}if(boothNear(300,255,78)){if(!boothBusy)boothOpenCustomer();else boothFeedback("Serve the customer waiting at the window.");return;}boothFeedback("Walk up to the computer or customer window to interact.");}
 boothViewport.addEventListener("click",()=>boothViewport.focus());window.addEventListener("resize",boothUpdateCamera);boothRenderPlayer();
 boothRenderStats();boothRenderComputer();
 </script></body></html>
