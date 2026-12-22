@@ -126,6 +126,8 @@ async function loadStations() {
 }
 
 async function getLiveData() {
+  // Load the static GTFS schedule before decoding realtime trips so destination/headsign lookups are ready.
+  await loadStations();
   if (liveCache.data && Date.now() - liveCache.at < CACHE_MS) return liveCache.data;
   const results = await Promise.all(FEEDS.map(async feed => {
     try {
