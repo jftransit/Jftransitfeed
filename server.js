@@ -30,6 +30,52 @@ const FEED_ROUTES = {
   "J-Z": ["J","Z"], "N-Q-R-W": ["N","Q","R","W"], L: ["L"],
   "Staten Island Railway": ["SI","SIR"]
 };
+
+// Fixed terminal destinations by route and platform direction.
+// These are the normal scheduled endpoints; short turns and branch-specific
+// service patterns are noted separately in the UI rather than guessed from
+// an incomplete realtime stop list.
+const ROUTE_TERMINALS = {
+  "1":  { N: "Van Cortlandt Park–242 St", S: "South Ferry" },
+  "2":  { N: "Wakefield–241 St", S: "Flatbush Av–Brooklyn College" },
+  "3":  { N: "Harlem–148 St", S: "New Lots Av" },
+  "4":  { N: "Woodlawn", S: "Crown Heights–Utica Av" },
+  "5":  { N: "Eastchester–Dyre Av", S: "Flatbush Av–Brooklyn College" },
+  "6":  { N: "Pelham Bay Park", S: "Brooklyn Bridge–City Hall" },
+  "7":  { N: "Flushing–Main St", S: "34 St–Hudson Yards" },
+  "A":  { N: "Inwood–207 St", S: "Far Rockaway–Mott Av" },
+  "B":  { N: "Bedford Park Blvd", S: "Brighton Beach" },
+  "C":  { N: "168 St", S: "Euclid Av" },
+  "D":  { N: "Norwood–205 St", S: "Coney Island–Stillwell Av" },
+  "E":  { N: "Jamaica Center–Parsons/Archer", S: "World Trade Center" },
+  "F":  { N: "Jamaica–179 St", S: "Coney Island–Stillwell Av" },
+  "G":  { N: "Court Sq", S: "Church Av" },
+  "J":  { N: "Jamaica Center–Parsons/Archer", S: "Broad St" },
+  "Z":  { N: "Jamaica Center–Parsons/Archer", S: "Broad St" },
+  "L":  { N: "8 Av", S: "Canarsie–Rockaway Pkwy" },
+  "M":  { N: "Forest Hills–71 Av", S: "Middle Village–Metropolitan Av" },
+  "N":  { N: "Astoria–Ditmars Blvd", S: "Coney Island–Stillwell Av" },
+  "Q":  { N: "96 St", S: "Coney Island–Stillwell Av" },
+  "R":  { N: "Forest Hills–71 Av", S: "Bay Ridge–95 St" },
+  "W":  { N: "Astoria–Ditmars Blvd", S: "Whitehall St–South Ferry" },
+  "GS": { N: "Grand Central–42 St", S: "Times Sq–42 St" },
+  "FS": { N: "Franklin Av", S: "Prospect Park" },
+  "H":  { N: "Broad Channel", S: "Rockaway Park–Beach 116 St" },
+  "SI": { N: "St George", S: "Tottenville" },
+  "SIR":{ N: "St George", S: "Tottenville" }
+};
+
+function routeDirectionFromStopId(stopId) {
+  const match = String(stopId || "").match(/([NS])$/);
+  return match ? match[1] : null;
+}
+
+function manualTerminal(route, direction) {
+  if (!route || !direction) return null;
+  const normalizedRoute = String(route).toUpperCase() === "6X" ? "6" : String(route).toUpperCase();
+  const terminals = ROUTE_TERMINALS[normalizedRoute];
+  return terminals ? terminals[direction] || null : null;
+}
 let alertCache = { at: 0, data: null };
 let stationCache = { at: 0, stations: null, error: null };
 let stationSearchIndex = null;
@@ -217,29 +263,7 @@ async function getLiveData(routes = null, forceRefresh = false) {
           const currentLocation = currentLocationStopId
             ? (stopNameIndex.get(currentLocationStopId) || stopNameIndex.get(currentLocationStopId.replace(/[NS]$/, "")) || null)
             : null;
-          const lastUpdate = updates.reduce((last, item) => {
-            if (!last) return item;
-            const a = Number(item.stopSequence || 0), b = Number(last.stopSequence || 0);
-            return a > b ? item : last;
-          }, null);
           const tripId = t.trip && t.trip.tripId || null;
-          // NYCT realtime trip IDs commonly prepend the scheduled GTFS trip ID
-          // with the trip's start time (for example 075350_1..S15R).
-          // Match both the full realtime ID and the scheduled suffix.
-          const scheduledTripId = tripId && tripId.includes("_") ? tripId.slice(tripId.indexOf("_") + 1) : tripId;
-          // NYCT realtime TripUpdates contain the remaining stop sequence for the
-          // actual operating trip. The final stop in that sequence is the best
-          // source for the train's current destination, including reroutes and
-          // trips that do not match the published static schedule.
-          const terminalStopId = lastUpdate && lastUpdate.stopId || null;
-          const normalizedTerminalStopId = terminalStopId ? terminalStopId.replace(/[NS]$/, "") : null;
-          const terminalName = terminalStopId
-            ? (stopNameIndex.get(terminalStopId) || stopNameIndex.get(normalizedTerminalStopId) || null)
-            : null;
-          // Do not substitute a static GTFS headsign/terminal when realtime
-          // does not identify the final stop: MTA notes realtime trips may be
-          // changed or added and cannot always be matched to static trips.
-          const resolvedHeadsign = terminalName || null;
           for (let i = 0; i < updates.length; i++) {
             const stop = updates[i];
             const event = stop.arrival || stop.departure;
@@ -253,9 +277,12 @@ async function getLiveData(routes = null, forceRefresh = false) {
             const scheduledStops = tripStopSequenceIndex.get(scheduledTripId) || tripStopSequenceIndex.get(tripId) || [];
             const scheduledNextStop = scheduledStops.find(item => item.sequence > currentSequence && item.name);
             const nextStopName = realtimeNextStopName || (scheduledNextStop && scheduledNextStop.name) || null;
+            const direction = routeDirectionFromStopId(stop.stopId);
+            const resolvedHeadsign = manualTerminal(route, direction);
             trips.push({
               route,
               tripId,
+              direction: direction === "N" ? "Northbound" : direction === "S" ? "Southbound" : null,
               headsign: resolvedHeadsign,
               currentLocation,
               nextStop: nextStopName,
@@ -385,7 +412,7 @@ app.get("/api/stations/:id/arrivals", async (req, res) => {
     const now = Date.now();
     const arrivals = live.trips
       .filter(t => ids.has(t.stopId) && t.arrivalTime && new Date(t.arrivalTime).getTime() >= now - 60000)
-      .map(t => ({ route: t.route, headsign: t.headsign || null, nextStop: t.nextStop || null, arrivalTime: t.arrivalTime, minutes: Math.max(0, Math.round((new Date(t.arrivalTime).getTime() - now) / 60000)), stopId: t.stopId, tripId: t.tripId, delaySeconds: t.delaySeconds }))
+      .map(t => ({ route: t.route, direction: t.direction || null, headsign: t.headsign || null, nextStop: t.nextStop || null, arrivalTime: t.arrivalTime, minutes: Math.max(0, Math.round((new Date(t.arrivalTime).getTime() - now) / 60000)), stopId: t.stopId, tripId: t.tripId, delaySeconds: t.delaySeconds }))
       .sort((a, b) => new Date(a.arrivalTime) - new Date(b.arrivalTime))
       .slice(0, 30);
     res.json({ status: "ok", station: { id: station.id, name: station.name }, arrivals, updatedAt: live.updatedAt, feedStatus: live.status });
