@@ -184,14 +184,15 @@ function renderMyRoutePicker(){
 function renderMyRouteStations(){
   const target=$("my-route-stations");
   if(!myRoutes.length){target.innerHTML='<div class="empty">Choose a route above to see its stations.</div>';return;}
-  const route=myRoutes[myRoutes.length-1];
-  const matches=routeStations.filter(station=>routeMatches(station,route)).sort((a,b)=>a.name.localeCompare(b.name));
-  if(!matches.length){target.innerHTML='<div class="empty">No stations found for '+esc(route)+'. Try refreshing the page.</div>';return;}
-  target.innerHTML='<div class="help" style="margin:0 0 8px">Stations on '+esc(route)+' · Tap a station for arrivals</div>'+matches.map((station,index)=>
-    '<button class="result" type="button" data-my-station="'+index+'"><span><strong>'+esc(station.name)+'</strong><small>'+esc((station.routes||[]).map(displayRoute).join(" · "))+'</small></span><span class="arrow">›</span></button>'
-  ).join("");
+  const groups=myRoutes.map(route=>{
+    const matches=routeStations.filter(station=>routeMatches(station,route)).sort((a,b)=>a.name.localeCompare(b.name));
+    return '<div class="alert-group"><div class="alert-group-head"><span class="route '+routeClass(route)+'">'+esc(route)+'</span><strong>'+esc(route)+' train stations</strong></div>'+
+      (matches.length?matches.map(station=>'<button class="result" type="button" data-my-station="'+esc(station.id)+'"><span><strong>'+esc(station.name)+'</strong><small>'+esc((station.routes||[]).map(displayRoute).join(" · "))+'</small></span><span class="arrow">›</span></button>').join(""):'<div class="empty">No stations found for this route.</div>')+'</div>';
+  });
+  target.innerHTML=groups.join("");
   target.querySelectorAll("[data-my-station]").forEach(button=>button.addEventListener("click",()=>{
-    const station=matches[Number(button.dataset.myStation)];
+    const station=routeStations.find(item=>item.id===button.dataset.myStation);
+    if(!station)return;
     showArrivals(station);
     $("arrival-section").scrollIntoView({behavior:"smooth",block:"start"});
   }));
