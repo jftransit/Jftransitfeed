@@ -213,13 +213,21 @@ async function getLiveData(routes = null) {
           const terminalStopId = lastUpdate && lastUpdate.stopId || null;
           const terminalName = terminalStopId ? (stopNameIndex.get(terminalStopId) || stopNameIndex.get(terminalStopId.replace(/[NS]$/, "")) || null) : null;
           const resolvedHeadsign = scheduledTerminal || scheduledHeadsign || terminalName || null;
-          for (const stop of updates) {
+          for (let i = 0; i < updates.length; i++) {
+            const stop = updates[i];
             const event = stop.arrival || stop.departure;
             const time = event && event.time != null ? Number(event.time) : null;
+            const currentSequence = Number(stop.stopSequence || 0);
+            const nextUpdate = updates.find(item => Number(item.stopSequence || 0) > currentSequence);
+            const nextStopId = nextUpdate && nextUpdate.stopId || null;
+            const nextStopName = nextStopId
+              ? (stopNameIndex.get(nextStopId) || stopNameIndex.get(nextStopId.replace(/[NS]$/, "")) || null)
+              : null;
             trips.push({
               route,
               tripId,
               headsign: resolvedHeadsign,
+              nextStop: nextStopName,
               stopId: stop.stopId || null,
               stopSequence: stop.stopSequence == null ? null : Number(stop.stopSequence),
               arrivalTime: epochToIso(time),
@@ -346,7 +354,7 @@ app.get("/api/stations/:id/arrivals", async (req, res) => {
     const now = Date.now();
     const arrivals = live.trips
       .filter(t => ids.has(t.stopId) && t.arrivalTime && new Date(t.arrivalTime).getTime() >= now - 60000)
-      .map(t => ({ route: t.route, headsign: t.headsign || null, arrivalTime: t.arrivalTime, minutes: Math.max(0, Math.round((new Date(t.arrivalTime).getTime() - now) / 60000)), stopId: t.stopId, tripId: t.tripId, delaySeconds: t.delaySeconds }))
+      .map(t => ({ route: t.route, headsign: t.headsign || null, nextStop: t.nextStop || null, arrivalTime: t.arrivalTime, minutes: Math.max(0, Math.round((new Date(t.arrivalTime).getTime() - now) / 60000)), stopId: t.stopId, tripId: t.tripId, delaySeconds: t.delaySeconds }))
       .sort((a, b) => new Date(a.arrivalTime) - new Date(b.arrivalTime))
       .slice(0, 30);
     res.json({ status: "ok", station: { id: station.id, name: station.name }, arrivals, updatedAt: live.updatedAt, feedStatus: live.status });
