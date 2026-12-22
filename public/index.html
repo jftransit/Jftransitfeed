@@ -440,6 +440,12 @@ const commuterRailState={
  njt:{timer:null,station:null,searchTimer:null,searchRequest:0,searchAbort:null},
  lirr:{timer:null,station:null,searchTimer:null,searchRequest:0,searchAbort:null}
 };
+function commuterRouteColor(route,rail){
+ if(rail!=="lirr")return "#52677f";
+ const name=String(route||"").toLowerCase();
+ const colors=[["babylon","#0072bc"],["far rockaway","#8b5aa5"],["hempstead","#008b68"],["long beach","#00a6a6"],["montauk","#c34b36"],["oyster bay","#658b35"],["port jefferson","#d07822"],["port washington","#bd5790"],["ronkonkoma","#6750a4"],["west hempstead","#8a7835"]];
+ return (colors.find(([branch])=>name.includes(branch))||[])[1]||"#52677f";
+}
 function commuterArrivalMarkup(arrivals,stationName,rail,mode){
  if(!arrivals.length)return '<div class="panel empty"><strong>No upcoming trains found</strong><p class="help">There are no departures currently listed for '+esc(stationName)+'. Try again shortly.</p></div>';
  const isSchedule=mode==="schedule";
