@@ -433,6 +433,91 @@ app.get("/api/stations/:id/arrivals", async (req, res) => {
     res.status(502).json({ status: "error", message: error.message, arrivals: [] });
   }
 });
+
+// MTA commuter rail realtime feeds and matching official static GTFS station directories.
+const COMMUTER_RAIL={
+ mnr:{name:"Metro-North Railroad",staticUrl:"https://rrgtfsfeeds.s3.amazonaws.com/gtfsmnr.zip",realtimeUrl:"https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/mnr%2Fgtfs-mnr"},
+ lirr:{name:"Long Island Rail Road",staticUrl:"https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip",realtimeUrl:"https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/lirr%2Fgtfs-lirr"}
+};
+const commuterRailCache=new Map();
+const commuterRailLiveCache=new Map();
+async function loadCommuterRail(key){
+ const config=COMMUTER_RAIL[key];if(!config)throw new Error("Unknown commuter railroad.");
+ const cached=commuterRailCache.get(key);if(cached&&Date.now()-cached.at<6*60*60*1000)return cached.data;
+ const response=await fetch(config.staticUrl,{signal:AbortSignal.timeout(30000)});
+ if(!response.ok)throw new Error(config.name+" schedule returned HTTP "+response.status);
+ const zip=new AdmZip(Buffer.from(await response.arrayBuffer()));
+ const readCsv=name=>{const entry=zip.getEntry(name);if(!entry)throw new Error(config.name+" schedule is missing "+name);return parse(entry.getData().toString("utf8"),{columns:true,skip_empty_lines:true,relax_quotes:true});};
+ const stops=readCsv("stops.txt"),routes=readCsv("routes.txt"),trips=readCsv("trips.txt"),times=readCsv("stop_times.txt");
+ const routeNames=new Map(routes.map(r=>[r.route_id,r.route_short_name||r.route_long_name||r.route_id]));
+ const tripInfo=new Map(trips.map(t=>[t.trip_id,{route:routeNames.get(t.route_id)||t.route_id,headsign:t.trip_headsign||routeNames.get(t.route_id)||"Train"}]));
+ const stopById=new Map(stops.map(s=>[s.stop_id,s]));
+ const routeByStop=new Map(),parentByStop=new Map();
+ stops.forEach(s=>parentByStop.set(s.stop_id,s.parent_station||s.stop_id));
+ times.forEach(row=>{
+  const trip=tripInfo.get(row.trip_id);if(!trip)return;
+  const parent=parentByStop.get(row.stop_id)||row.stop_id;
+  if(!routeByStop.has(parent))routeByStop.set(parent,new Set());
+  routeByStop.get(parent).add(trip.route);
+ });
+ const parents=stops.filter(s=>s.location_type==="1");
+ const base=parents.length?parents:stops.filter(s=>!s.parent_station&&s.location_type!=="2");
+ const stations=base.map(parent=>{
+  const children=stops.filter(s=>s.parent_station===parent.stop_id);
+  const ids=[parent.stop_id,...children.map(s=>s.stop_id)];
+  return {id:parent.stop_id,name:parent.stop_name,latitude:Number(parent.stop_lat),longitude:Number(parent.stop_lon),stopIds:ids,routes:[...(routeByStop.get(parent.stop_id)||new Set())].sort()};
+ });
+ const stopNames=new Map(stops.map(s=>[s.stop_id,s.stop_name]));
+ const data={stations,tripInfo,stopNames,loadedAt:new Date().toISOString()};
+ commuterRailCache.set(key,{at:Date.now(),data});return data;
+}
+async function getCommuterRailLive(key){
+ const cached=commuterRailLiveCache.get(key);if(cached&&Date.now()-cached.at<12000)return cached.data;
+ const config=COMMUTER_RAIL[key],directory=await loadCommuterRail(key);
+ const decoded=await fetchFeed(config.realtimeUrl),now=Date.now(),arrivals=[];
+ for(const entity of decoded.entity||[]){
+  const update=entity.tripUpdate;if(!update)continue;
+  const tripId=update.trip&&update.trip.tripId;
+  const info=directory.tripInfo.get(tripId)||{};
+  for(const stop of update.stopTimeUpdate||[]){
+   const event=stop.arrival||stop.departure;if(!event||event.time==null||!stop.stopId)continue;
+   arrivals.push({stopId:stop.stopId,route:info.route||update.trip&&update.trip.routeId||"TRAIN",headsign:info.headsign||"Destination unavailable",arrivalTime:epochToIso(event.time),delaySeconds:event.delay==null?null:Number(event.delay),tripId});
+  }
+ }
+ const result={arrivals,updatedAt:epochToIso(decoded.header&&decoded.header.timestamp)||new Date().toISOString()};
+ commuterRailLiveCache.set(key,{at:Date.now(),data:result});return result;
+}
+function commuterStationMatches(stations,query){
+ const variants=stationSearchVariants(query),norm=normalizeStationSearch(query);
+ return stations.map(station=>{
+  const values=stationSearchVariants(station.name);
+  const exact=values.some(v=>variants.includes(v));
+  const starts=!exact&&values.some(v=>variants.some(q=>v.startsWith(q)));
+  const contains=!exact&&!starts&&values.some(v=>variants.some(q=>v.includes(q)));
+  return {station,score:exact?0:starts?1:contains?2:99};
+ }).filter(x=>x.score<99).sort((a,b)=>a.score-b.score||a.station.name.localeCompare(b.station.name)).slice(0,30).map(x=>x.station);
+}
+app.get("/api/commuter/:rail/stations",async(req,res)=>{
+ try{
+  const key=req.params.rail.toLowerCase();if(!COMMUTER_RAIL[key])return res.status(404).json({status:"error",message:"Railroad not found.",stations:[]});
+  const data=await loadCommuterRail(key),q=normalizeStationSearch(req.query.q);
+  const stations=q.length<2?[]:commuterStationMatches(data.stations,req.query.q);
+  res.json({status:"ok",rail:COMMUTER_RAIL[key].name,count:stations.length,stations:stations.map(({id,name,latitude,longitude,routes})=>({id,name,latitude,longitude,routes}))});
+ }catch(error){res.status(502).json({status:"error",message:error.message,stations:[]});}
+});
+app.get("/api/commuter/:rail/stations/:id/arrivals",async(req,res)=>{
+ try{
+  const key=req.params.rail.toLowerCase();if(!COMMUTER_RAIL[key])return res.status(404).json({status:"error",message:"Railroad not found.",arrivals:[]});
+  const directory=await loadCommuterRail(key),station=directory.stations.find(s=>s.id===req.params.id);
+  if(!station)return res.status(404).json({status:"error",message:"Station not found.",arrivals:[]});
+  const live=await getCommuterRailLive(key),ids=new Set(station.stopIds),now=Date.now();
+  const arrivals=live.arrivals.filter(a=>ids.has(a.stopId)&&a.arrivalTime&&new Date(a.arrivalTime).getTime()>=now-60000)
+   .map(a=>({...a,minutes:Math.max(0,Math.round((new Date(a.arrivalTime).getTime()-now)/60000))}))
+   .sort((a,b)=>new Date(a.arrivalTime)-new Date(b.arrivalTime)).slice(0,30);
+  res.json({status:"ok",rail:COMMUTER_RAIL[key].name,station:{id:station.id,name:station.name},arrivals,updatedAt:live.updatedAt});
+ }catch(error){res.status(502).json({status:"error",message:error.message,arrivals:[]});}
+});
+
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 app.listen(PORT, () => {
   console.log("JF Transit Live listening on port " + PORT);
