@@ -170,24 +170,23 @@ async function loadStations() {
   return stationLoadingPromise;
 }
 
-async function getLiveData(routes = null) {
+async function getLiveData(routes = null, forceRefresh = false) {
   // Load the static GTFS schedule before decoding realtime trips so destination/headsign lookups are ready.
   await loadStations();
   const wanted = routes && routes.length ? new Set(routes.map(route => String(route).toUpperCase())) : null;
   const selectedFeeds = wanted ? FEEDS.filter(feed => (FEED_ROUTES[feed.name] || []).some(route => wanted.has(route))) : FEEDS;
   const cacheKey = selectedFeeds.map(feed => feed.name).join("|");
   const cached = liveCacheByKey.get(cacheKey);
-  if (cached) {
+  if (cached && !forceRefresh) {
     // Return the last known predictions immediately; refresh expired cache entries
     // in the background so station screens do not wait on every MTA feed request.
     if (Date.now() - cached.at >= CACHE_MS && !liveRefreshByKey.has(cacheKey)) {
-      liveCacheByKey.delete(cacheKey);
-      const refresh = getLiveData(routes).finally(() => liveRefreshByKey.delete(cacheKey));
+      const refresh = getLiveData(routes, true).finally(() => liveRefreshByKey.delete(cacheKey));
       liveRefreshByKey.set(cacheKey, refresh);
     }
     return cached.data;
   }
-  if (liveRefreshByKey.has(cacheKey)) return liveRefreshByKey.get(cacheKey);
+  if (!forceRefresh && liveRefreshByKey.has(cacheKey)) return liveRefreshByKey.get(cacheKey);
   const results = await Promise.all(selectedFeeds.map(async feed => {
     try {
       const decoded = await fetchFeed(feed.url);
