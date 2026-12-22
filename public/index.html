@@ -430,7 +430,12 @@ async function loadArrivals(){
 }
 
 // Separate commuter-rail station search and realtime arrival panels.
-const commuterRailState={mnr:{timer:null,station:null},lirr:{timer:null,station:null}};
+
+// Separate commuter-rail station search and realtime arrival panels.
+const commuterRailState={
+ mnr:{timer:null,station:null,searchTimer:null,searchRequest:0,searchAbort:null},
+ lirr:{timer:null,station:null,searchTimer:null,searchRequest:0,searchAbort:null}
+};
 function commuterArrivalMarkup(arrivals,stationName){
  if(!arrivals.length)return '<div class="panel empty"><strong>No arrival predictions right now</strong><p class="help">No upcoming trains are currently being reported for '+esc(stationName)+'. Try again shortly.</p></div>';
  return '<div class="arrival-intro"><div><strong>Next arrivals</strong><span>Trains expected at '+esc(stationName)+'</span></div><small>LIVE ESTIMATES</small></div><p class="arrival-disclaimer">Predicted arrival times from MTA realtime data.</p>'+arrivals.slice(0,8).map(a=>{
@@ -441,33 +446,56 @@ function commuterArrivalMarkup(arrivals,stationName){
  }).join("");
 }
 async function commuterRailSearch(rail,query){
- const results=$(rail+"-results");results.innerHTML='<div class="panel empty">Searching station directory…</div>';
+ const state=commuterRailState[rail],results=$(rail+"-results");
+ if(!state||query.trim().length<2)return;
+ const request=++state.searchRequest;
+ if(state.searchAbort)state.searchAbort.abort();
+ state.searchAbort=new AbortController();
+ results.innerHTML='<div class="panel empty">Searching station directory…</div>';
  try{
-  const response=await fetch('/api/commuter/'+rail+'/stations?q='+encodeURIComponent(query),{cache:"no-store"});
-  const data=await response.json();if(!response.ok||data.status!=="ok")throw new Error(data.message||"Station search failed.");
-  if(!data.stations.length){results.innerHTML='<div class="panel empty">No stations found. Try the full station name or a shorter search.</div>';return;}
-  results.innerHTML=data.stations.map((station,index)=>'<button class="result" type="button" data-rail-station="'+index+'"><span><strong>'+esc(station.name)+'</strong><small>'+esc(station.routes.join(" · ")|| (rail==="mnr"?"Metro-North":"LIRR"))+'</small></span><span class="arrow">›</span></button>').join("");
+  const response=await fetch('/api/commuter/'+rail+'/stations?q='+encodeURIComponent(query.trim()),{cache:"no-store",signal:state.searchAbort.signal});
+  const data=await response.json();
+  if(request!==state.searchRequest)return;
+  if(!response.ok||data.status!=="ok")throw new Error(data.message||"Station search failed.");
+  if(!data.stations.length){results.innerHTML='<div class="panel empty">No stations found. Try another spelling or a shorter search.</div>';return;}
+  results.innerHTML=data.stations.map((station,index)=>'<button class="result" type="button" data-rail-station="'+index+'"><span><strong>'+esc(station.name)+'</strong><small>'+esc((station.routes||[]).join(" · ")||(rail==="mnr"?"Metro-North":"LIRR"))+'</small></span><span class="arrow">›</span></button>').join("");
   results.querySelectorAll("[data-rail-station]").forEach((button,index)=>button.addEventListener("click",()=>{
-   const station=data.stations[index];commuterRailState[rail].station=station;
-   if(commuterRailState[rail].timer)clearInterval(commuterRailState[rail].timer);
-   commuterRailLoad(rail);commuterRailState[rail].timer=setInterval(()=>commuterRailLoad(rail),30000);
+   const station=data.stations[index];state.station=station;
+   if(state.timer)clearInterval(state.timer);
+   if(state.searchTimer)clearTimeout(state.searchTimer);
+   if(state.searchAbort)state.searchAbort.abort();
+   commuterRailLoad(rail);state.timer=setInterval(()=>commuterRailLoad(rail),30000);
   }));
- }catch(error){results.innerHTML='<div class="panel empty">'+esc(error.message)+'</div>';}
+ }catch(error){if(error.name==="AbortError"||request!==state.searchRequest)return;results.innerHTML='<div class="panel empty">'+esc(error.message)+'</div>';}
 }
 async function commuterRailLoad(rail){
- const state=commuterRailState[rail];if(!state.station)return;
- const results=$(rail+"-results");results.innerHTML='<div class="panel live-loading"><div class="train-track"><span class="moving-train">🚆</span></div><strong>Loading live predictions…</strong></div>';
+ const state=commuterRailState[rail];if(!state||!state.station)return;
+ const stationId=state.station.id,stationName=state.station.name,results=$(rail+"-results");
+ results.innerHTML='<div class="panel live-loading"><div class="train-track"><span class="moving-train">🚆</span></div><strong>Loading live predictions…</strong></div>';
  try{
-  const response=await fetch('/api/commuter/'+rail+'/stations/'+encodeURIComponent(state.station.id)+'/arrivals',{cache:"no-store"});
-  const data=await response.json();if(!response.ok||data.status!=="ok")throw new Error(data.message||"Could not load commuter-rail arrivals.");
-  results.innerHTML='<div class="section-head"><strong>'+esc(state.station.name)+'</strong><button class="bus-back" type="button" data-rail-back>Change station</button></div><div class="help">Updated '+new Date(data.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+' · Auto-refreshes every 30 seconds</div>'+commuterArrivalMarkup(data.arrivals,state.station.name);
-  results.querySelector("[data-rail-back]").addEventListener("click",()=>{state.station=null;if(state.timer)clearInterval(state.timer);state.timer=null;results.innerHTML='<div class="empty">Search for another station.</div>';});
- }catch(error){results.innerHTML='<div class="panel empty">'+esc(error.message)+'</div>';}
+  const response=await fetch('/api/commuter/'+rail+'/stations/'+encodeURIComponent(stationId)+'/arrivals',{cache:"no-store"});
+  const data=await response.json();if(state.station?.id!==stationId)return;
+  if(!response.ok||data.status!=="ok")throw new Error(data.message||"Could not load commuter-rail arrivals.");
+  results.innerHTML='<div class="section-head"><strong>'+esc(stationName)+'</strong><button class="bus-back" type="button" data-rail-back>Change station</button></div><div class="help">Updated '+new Date(data.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+' · Auto-refreshes every 30 seconds</div>'+commuterArrivalMarkup(data.arrivals,stationName);
+  results.querySelector("[data-rail-back]").addEventListener("click",()=>{
+   state.station=null;if(state.timer)clearInterval(state.timer);state.timer=null;
+   results.innerHTML='<div class="empty">Search for a station.</div>';
+  });
+ }catch(error){if(state.station?.id===stationId)results.innerHTML='<div class="panel empty">'+esc(error.message)+'</div>';}
 }
 ["mnr","lirr"].forEach(rail=>{
- const prefix=rail==="mnr"?"metro-north":"lirr";
- $(prefix+"-search").addEventListener("submit",event=>{event.preventDefault();const query=$(prefix+"-query").value.trim();if(query.length>=2)commuterRailSearch(rail,query);});
- $(prefix+"-query").addEventListener("input",event=>{if(commuterRailState[rail].station){commuterRailState[rail].station=null;if(commuterRailState[rail].timer)clearInterval(commuterRailState[rail].timer);commuterRailState[rail].timer=null;}});
+ const prefix=rail==="mnr"?"metro-north":"lirr",form=$(prefix+"-search"),input=$(prefix+"-query");
+ const runSearch=()=>{const query=input.value.trim();if(query.length>=2)commuterRailSearch(rail,query);};
+ form.addEventListener("submit",event=>{event.preventDefault();if(commuterRailState[rail].searchTimer)clearTimeout(commuterRailState[rail].searchTimer);runSearch();});
+ input.addEventListener("input",()=>{
+  const state=commuterRailState[rail];
+  if(state.station){state.station=null;if(state.timer)clearInterval(state.timer);state.timer=null;}
+  state.searchRequest++;if(state.searchAbort)state.searchAbort.abort();
+  if(state.searchTimer)clearTimeout(state.searchTimer);
+  const query=input.value.trim();
+  if(query.length<2){$(rail+"-results").innerHTML='<div class="empty">Type at least 2 letters to search '+(rail==="mnr"?"Metro-North":"LIRR")+' stations.</div>';return;}
+  state.searchTimer=setTimeout(runSearch,220);
+ });
 });
 
 const MY_ROUTE_OPTIONS=[
