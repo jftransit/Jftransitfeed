@@ -1,0 +1,16 @@
+{
+  "name": "jf-transit-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JF Transit Live NYC transit dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
