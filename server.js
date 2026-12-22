@@ -69,6 +69,7 @@ async function loadStationsInternal() {
     const timesEntry = zip.getEntry("stop_times.txt");
     const routeNames = new Map();
     const tripHeadsigns = new Map();
+    const stopRouteOrder = new Map();
     if (routesEntry && tripsEntry && timesEntry) {
       const routeRows = parse(routesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
       const tripRows = parse(tripsEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
@@ -82,7 +83,6 @@ async function loadStationsInternal() {
       });
       tripHeadsignIndex = tripHeadsigns;
       const stopRoutes = new Map();
-      const stopRouteOrder = new Map();
       const timeRows = parse(timesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
       const parentByStop = new Map();
       rows.forEach(stop => parentByStop.set(stop.stop_id, stop.parent_station || stop.stop_id));
@@ -94,7 +94,7 @@ async function loadStationsInternal() {
         stopRoutes.get(t.stop_id).add(routeName);
         const parentId = parentByStop.get(t.stop_id) || t.stop_id;
         const order = Number(t.stop_sequence);
-        if (Number.isFinite(order)) {
+        if (Number.isFinite(order) && directionByTrip.get(t.trip_id) === "0") {
           if (!stopRouteOrder.has(routeName)) stopRouteOrder.set(routeName, new Map());
           const routeMap = stopRouteOrder.get(routeName);
           const previous = routeMap.get(parentId);
