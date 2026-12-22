@@ -28,7 +28,7 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:v
 <p class="intro">Search a subway station to see live MTA arrival predictions.</p>
 <div class="section-head"><h2>Find a station</h2><span>NYC Subway</span></div>
 <form class="search" id="search-form"><input id="station-search" type="search" placeholder="Try 125 St, Times Sq, Grand Central…" aria-label="Search subway stations" minlength="2"><button type="submit">Search</button></form>
-<p class="help">Enter at least 2 letters, then tap a station to view upcoming trains.</p>
+<p class="help">Stations appear as you type. Tap the full station name to view upcoming trains.</p>
 <div id="search-results" aria-live="polite"><div class="panel empty">Search for a station to get started.</div></div>
 <section id="arrival-section" hidden>
 <div class="section-head"><h2 id="station-title">Arrivals</h2><button class="back" id="back-button" type="button">Back</button></div>
@@ -45,20 +45,22 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:v
 <footer>JF TRANSIT LIVE · An independent transit project<br>Not affiliated with the MTA.</footer>
 </main>
 <script>
-let selectedStation=null,arrivalTimer=null,allAlerts=[],selectedRoute=null;
+let selectedStation=null,arrivalTimer=null,allAlerts=[],selectedRoute=null,searchDebounce=null,searchRequest=0;
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function checkApi(){try{const r=await fetch("/api/feeds");const d=await r.json();const n=(d.feeds||[]).filter(f=>f.status==="connected").length;$("api-status").textContent=n+" of 8 MTA feeds connected";}catch(e){$("api-status").textContent="MTA connection unavailable";}}
 async function searchStations(q){
-  $("search-results").innerHTML='<div class="panel empty">Searching MTA station directory…</div>';
+  const request=++searchRequest;
+  $("search-results").innerHTML='<div class="panel empty">Searching stations…</div>';
   $("arrival-section").hidden=true;
   try{
     const r=await fetch("/api/stations?q="+encodeURIComponent(q));const d=await r.json();
+    if(request!==searchRequest)return;
     if(!r.ok||d.status!=="ok")throw new Error(d.message||"Station search failed.");
     if(!d.stations.length){$("search-results").innerHTML='<div class="panel empty">No stations found. Try a different spelling or a shorter search.</div>';return;}
     $("search-results").innerHTML=d.stations.map(s=>'<button class="result" type="button" data-id="'+esc(s.id)+'"><span><strong>'+esc(s.name)+'</strong><small>View upcoming trains</small></span><span class="arrow">›</span></button>').join("");
     $("search-results").querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>showArrivals(d.stations[i])));
-  }catch(e){$("search-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
+  }catch(e){if(request===searchRequest)$("search-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
 }
 function routeClass(route){const r=String(route||"").toUpperCase();if("123".includes(r)&&r.length===1)return"red";if("456".includes(r)&&r.length===1)return"green";if(r==="7")return"purple";if("ACE".includes(r)&&r.length===1)return"blue";if("BDFM".includes(r)&&r.length===1)return"orange";if("JZ".includes(r)&&r.length===1)return"brown";if("NQRW".includes(r)&&r.length===1)return"yellow";if(r==="G")return"green";if(r==="L"||r==="S"||r==="SI")return"gray";return"";}
 function etaLabel(min){return min<=0?"Due":min+" min";}
@@ -139,7 +141,8 @@ function showArrivals(station){
   loadArrivals();if(arrivalTimer)clearInterval(arrivalTimer);arrivalTimer=setInterval(loadArrivals,30000);
 }
 $("alerts-toggle").addEventListener("click",()=>{const button=$("alerts-toggle");const opening=button.getAttribute("aria-expanded")!=="true";button.setAttribute("aria-expanded",String(opening));$("alerts-results").hidden=!opening;});
-$("search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("station-search").value.trim();if(q.length>=2)searchStations(q);});
+$("station-search").addEventListener("input",e=>{const q=e.target.value.trim();clearTimeout(searchDebounce);if(q.length<2){searchRequest++;$("search-results").innerHTML='<div class="panel empty">Type at least 2 letters to find a station.</div>';return;}searchDebounce=setTimeout(()=>searchStations(q),250);});
+$("search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("station-search").value.trim();clearTimeout(searchDebounce);if(q.length>=2)searchStations(q);});
 $("back-button").addEventListener("click",()=>{selectedStation=null;$("arrival-section").hidden=true;if(arrivalTimer)clearInterval(arrivalTimer);});
 document.querySelectorAll(".line[data-route]").forEach(button=>button.addEventListener("click",()=>{
   const route=button.dataset.route;
