@@ -6,7 +6,7 @@
 <style>
 :root{color-scheme:dark;--bg:#101114;--panel:#191b20;--panel2:#202329;--line:#30343d;--yellow:#f5c400;--muted:#a4a9b3;--white:#f7f7f5}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#101114ed;backdrop-filter:blur(12px);z-index:5}
+header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#101114ed;backdrop-filter:blur(12px);z-index:5}.header-actions{display:flex;align-items:center;gap:8px}.header-link{border:1px solid var(--yellow);border-radius:10px;background:var(--yellow);color:#111;font:inherit;font-size:12px;font-weight:900;padding:10px 12px;white-space:nowrap}.bus-page{margin-top:4px}.bus-page h1{margin-bottom:8px}.bus-borough-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}.bus-borough-tab{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--white);padding:11px 5px;font:inherit;font-size:12px;font-weight:800}.bus-borough-tab.active{background:var(--yellow);border-color:var(--yellow);color:#111}.bus-route-list{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}.bus-route-chip{background:var(--panel2);border:1px solid var(--line);color:var(--white);border-radius:8px;padding:7px 9px;font-size:11px;font-weight:800}.bus-map-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.bus-map-actions a{display:block;text-align:center;text-decoration:none;border-radius:10px;padding:12px 8px;background:var(--panel2);border:1px solid var(--line);color:var(--white);font-size:12px;font-weight:800}.bus-map-actions a.primary{background:var(--yellow);border-color:var(--yellow);color:#111}.bus-note{color:var(--muted);font-size:11px;line-height:1.5}.bus-back{border:1px solid var(--line);background:var(--panel2);color:var(--white);border-radius:9px;padding:9px 12px;font:inherit;font-size:12px;font-weight:800}
 .brand-link{display:flex;align-items:center;gap:11px;color:inherit;text-decoration:none}.brand-link:focus-visible{outline:2px solid var(--yellow);outline-offset:5px;border-radius:8px}.brand{display:flex;align-items:center;gap:11px}.mark{width:42px;height:42px;border-radius:50%;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:950}.brand strong{display:block;font-size:16px}.brand small{color:var(--muted);font-size:10px;letter-spacing:1.4px}.status{font-size:11px;color:var(--muted)}
 main{max-width:850px;margin:auto;padding:22px 16px 50px}.eyebrow{color:var(--yellow);font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
 h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spacing:-1.5px}.intro{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 20px}
@@ -23,8 +23,10 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 @media(min-width:620px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script></head>
 <body>
-<header><a class="brand-link" href="/" aria-label="JF Transit Live home"><div class="brand"><div class="mark">JF</div><div><strong>JF TRANSIT LIVE</strong><small>NYC • RAIL • TRANSIT</small></div></div></a></header>
+<header><a class="brand-link" href="/" aria-label="JF Transit Live home"><div class="brand"><div class="mark">JF</div><div><strong>JF TRANSIT LIVE</strong><small>NYC • RAIL • TRANSIT</small></div></div></a><div class="header-actions"><button class="header-link" id="bus-nav" type="button">BUS ROUTES ↗</button></div></header>
 <main>
+<section id="bus-page" class="bus-page" hidden><button class="bus-back" id="bus-back" type="button">← Back to JF Transit Live</button><div class="eyebrow" style="margin-top:22px">JF TRANSIT LIVE · BUS NETWORK</div><h1>NYC Bus Routes</h1><p class="intro">Choose a borough to see its bus routes and official MTA route map.</p><div class="bus-borough-tabs" id="bus-borough-tabs"><button class="bus-borough-tab active" data-borough="Bronx">Bronx</button><button class="bus-borough-tab" data-borough="Brooklyn">Brooklyn</button><button class="bus-borough-tab" data-borough="Manhattan">Manhattan</button><button class="bus-borough-tab" data-borough="Queens">Queens</button><button class="bus-borough-tab" data-borough="Staten Island">Staten Island</button></div><div id="bus-borough-content"></div></section>
+<div id="home-content">
 <div class="eyebrow">JF TRANSIT LIVE</div><h1>Find a station</h1>
 <p class="intro">See the next subway trains arriving at any NYC station.</p>
 <form class="search" id="search-form"><input id="station-search" type="search" placeholder="Try 125 St, Times Sq, Grand Central…" aria-label="Search subway stations" minlength="2"><button type="submit">Search</button></form>
@@ -65,6 +67,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 <div class="section-head"><h2>MTA Subway Maps</h2><span>Official MTA maps</span></div>
 <div class="map-links"><a class="map-link" href="https://www.mta.info/map/5256" target="_blank" rel="noopener"><b>🗺️ Current Subway Map</b><small>Open the current official NYC subway map.</small><span>View MTA map ↗</span></a><a class="map-link" href="https://www.mta.info/map/5336" target="_blank" rel="noopener"><b>🌙 Late-Night Subway Map</b><small>See the MTA map for late-night service, approximately 11 PM–5 AM.</small><span>View night map ↗</span></a></div>
 <div class="section-head"><h2>Explore Stations Map</h2><span>Tap a station for arrivals</span></div><div class="panel"><div id="station-map" role="application" aria-label="Interactive map of NYC subway stations"></div><p class="help" style="margin:10px 0 0">Station markers show locations. Select a marker, then choose arrivals to see upcoming trains.</p></div>
+</div>
 <footer>JF TRANSIT LIVE · An independent transit project<br>Not affiliated with the MTA.</footer>
 </main>
 <script>
@@ -336,5 +339,22 @@ async function initStationMap(){
   }catch(error){el.insertAdjacentHTML("afterend",'<p class="help">The station map could not load right now. Try refreshing the page.</p>');}
   setTimeout(()=>map.invalidateSize(),250);
 }
+
+const BUS_BOROUGHS={
+ "Bronx":{map:"https://new.mta.info/map/5366",routes:["Bx1","Bx2","Bx3","Bx4","Bx4A","Bx5","Bx6","Bx7","Bx8","Bx9","Bx10","Bx11","Bx12","Bx13","Bx15","Bx16","Bx17","Bx18","Bx19","Bx20","Bx21","Bx22","Bx23","Bx24","Bx26","Bx27","Bx28","Bx29","Bx30","Bx31","Bx32","Bx33","Bx35","Bx36","Bx38","Bx39","Bx40","Bx41","Bx41-SBS","Bx42","Bxಗಳಿಗೆ"]},
+ "Brooklyn":{map:"https://new.mta.info/map/5261",routes:["B1","B2","B3","B4","B6","B7","B8","B9","B11","B12","B13","B14","B15","B16","B17","B20","B24","B25","B26","B35","B36","B38","B41","B42","B44","B46","B47","B48","B49","B52","B54","B57","B60","B61","B62","B63","B64","B65","B67","B68","B69","B70","B train?","B82","B83","B84"]},
+ "Manhattan":{map:"https://new.mta.info/map/5391",routes:["M1","M2","M3","M4","M5","M7","M8","M9","M10","M11","M12","M坐","M14A","M14D","M15","M20","M वह","M21","M22","M23","M सीम","M31","M34","M34A","M35","M42","M50","M55","M बस","M57","M60","M66","M72","M बस","M79","M86","M बस","M96","M98","M100","M101","M102","M103","M104","M106","M बस","M116"]},
+ "Queens":{map:"https://new.mta.info/map/5371",routes:["Q1","Q2","Q3","Q4","Q5","Q6","Q7","Q8","Q9","Q10","Q11","Q12","Q13","Q15","Q16","Q17","Q18","Q19","Q20A","Q20B","Q21","Q22","Q23","Q24","Q25","Q26","Q27","Q28","Q29","Q30","Q31","Q32","Q33","Q36","Q37","Q38","Q39","Q40","Q41","Q43","Q44-SBS","Q46","Q47","Q48","Q49","Q50","Q52-SBS","Q53-SBS","Q54","Q55","Q56","Q58","Q59","Q60","Q61","Q64","Q65","Q66","Q67","Q69","Q70-SBS","Q72","Q76","Q77","Q83","Q84","Q85","Q88","Q90","Q100","Q101","Q102","Q103","Q104","Q110","Q111","Q112","Q113","Q114"]},
+ "Staten Island":{map:"https://new.mta.info/map/5381",routes:["S40","S42","S44","S46","S48","S51","S52","S53","S54","S55","S56","S57","S59","S61","S62","S66","S74","S76","S78","S79-SBS","S84","S86","S89","S90","S91","S92","S93","S94","S96","S98","SIM1","SIM2","SIM3","SIM4","SIM5","SIM6","SIM7","SIM8","SIM9","SIM10","SIM11","SIM15","SIM22","SIM23","SIM24","SIM25","SIM26","SIM30","SIM31"]}}
+};
+function renderBusBorough(name){
+ const data=BUS_BOROUGHS[name];if(!data)return;
+ $("bus-borough-content").innerHTML='<div class="panel"><div class="section-head" style="margin-top:0"><h2>'+esc(name)+' Bus Routes</h2><span>'+data.routes.length+' route listings</span></div><div class="bus-route-list">'+data.routes.map(route=>'<span class="bus-route-chip">'+esc(route)+'</span>').join("")+'</div><div class="bus-map-actions"><a class="primary" href="'+data.map+'" target="_blank" rel="noopener">View '+esc(name)+' Bus Map ↗</a><a href="https://bustime.mta.info/" target="_blank" rel="noopener">Live Bus Routes &amp; Times ↗</a></div><p class="bus-note">Route numbers shown are a quick borough directory. Some routes cross borough boundaries, and express routes may serve more than one borough. Use the official MTA map and live route directory for the complete current route paths and service details.</p></div>';
+ document.querySelectorAll("[data-borough]").forEach(button=>button.classList.toggle("active",button.dataset.borough===name));
+}
+$("bus-nav").addEventListener("click",()=>{$("home-content").hidden=true;$("bus-page").hidden=false;renderBusBorough("Bronx");window.scrollTo({top:0,behavior:"smooth"});});
+$("bus-back").addEventListener("click",()=>{$("bus-page").hidden=true;$("home-content").hidden=false;window.scrollTo({top:0,behavior:"smooth"});});
+$("bus-borough-tabs").addEventListener("click",event=>{const button=event.target.closest("[data-borough]");if(button)renderBusBorough(button.dataset.borough);});
+
 renderMyRoutePicker();loadMyRouteStations();loadAlerts();setInterval(loadAlerts,60000);initStationMap();
 </script></body></html>
