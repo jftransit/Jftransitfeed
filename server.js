@@ -23,6 +23,7 @@ const ALERTS_URL = "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsy
 const STATIC_GTFS_URL = "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip";
 const CACHE_MS = 15000;
 const liveCacheByKey = new Map();
+const liveRefreshByKey = new Map();
 const FEED_ROUTES = {
   "1-2-3-4-5-6-7": ["1","2","3","4","5","6","7","GS"],
   "A-C-E": ["A","C","E"], "B-D-F-M": ["B","D","F","M"], G: ["G"],
@@ -176,7 +177,17 @@ async function getLiveData(routes = null) {
   const selectedFeeds = wanted ? FEEDS.filter(feed => (FEED_ROUTES[feed.name] || []).some(route => wanted.has(route))) : FEEDS;
   const cacheKey = selectedFeeds.map(feed => feed.name).join("|");
   const cached = liveCacheByKey.get(cacheKey);
-  if (cached && Date.now() - cached.at < CACHE_MS) return cached.data;
+  if (cached) {
+    // Return the last known predictions immediately; refresh expired cache entries
+    // in the background so station screens do not wait on every MTA feed request.
+    if (Date.now() - cached.at >= CACHE_MS && !liveRefreshByKey.has(cacheKey)) {
+      liveCacheByKey.delete(cacheKey);
+      const refresh = getLiveData(routes).finally(() => liveRefreshByKey.delete(cacheKey));
+      liveRefreshByKey.set(cacheKey, refresh);
+    }
+    return cached.data;
+  }
+  if (liveRefreshByKey.has(cacheKey)) return liveRefreshByKey.get(cacheKey);
   const results = await Promise.all(selectedFeeds.map(async feed => {
     try {
       const decoded = await fetchFeed(feed.url);
