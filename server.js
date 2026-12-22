@@ -462,13 +462,21 @@ async function loadCommuterRail(key){
   const standalone=stops.filter(s=>!s.parent_station&&String(s.location_type)!=="1"&&String(s.location_type)!=="2"&&s.stop_name);
   const base=[...parents,...standalone];
   const childrenByParent=new Map();
+  const stopById=new Map(stops.map(s=>[s.stop_id,s]));
   for(const stop of stops){if(stop.parent_station){if(!childrenByParent.has(stop.parent_station))childrenByParent.set(stop.parent_station,[]);childrenByParent.get(stop.parent_station).push(stop);}}
+  // If a feed references a parent station that is missing from stops.txt,
+  // promote its child stop records so stations such as Harlem remain searchable.
+  const missingParents=[...childrenByParent.keys()].filter(id=>!stopById.has(id));
+  const orphanStops=missingParents.flatMap(id=>childrenByParent.get(id)||[]);
   const seenStationIds=new Set();
-  const stations=base.filter(s=>{if(seenStationIds.has(s.stop_id))return false;seenStationIds.add(s.stop_id);return true;}).map(parent=>{
-   const children=childrenByParent.get(parent.stop_id)||[];
-   const ids=[parent.stop_id,...children.map(s=>s.stop_id)];
-   return {id:parent.stop_id,name:parent.stop_name,latitude:Number(parent.stop_lat),longitude:Number(parent.stop_lon),stopIds:ids,routes:[]};
-  }).filter(s=>s.name);
+  const stations=[...base,...orphanStops].filter(s=>String(s.location_type)!=="2"&&s.stop_name).filter(s=>{
+   const id=s.parent_station&&!stopById.has(s.parent_station)?s.stop_id:s.stop_id;
+   if(seenStationIds.has(id))return false;seenStationIds.add(id);return true;
+  }).map(stop=>{
+   const children=childrenByParent.get(stop.stop_id)||[];
+   const ids=[stop.stop_id,...children.map(s=>s.stop_id)];
+   return {id:stop.stop_id,name:stop.stop_name,latitude:Number(stop.stop_lat),longitude:Number(stop.stop_lon),stopIds:ids,routes:[]};
+  });
   if(!stations.length)throw new Error(config.name+" station directory loaded but contained no searchable stations.");
   const stopNames=new Map(stops.map(s=>[s.stop_id,s.stop_name]));
   const data={stations,tripInfo,stopNames,loadedAt:new Date().toISOString()};
