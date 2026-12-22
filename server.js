@@ -200,8 +200,16 @@ async function getLiveData(routes = null) {
             return a > b ? item : last;
           }, null);
           const tripId = t.trip && t.trip.tripId || null;
-          const scheduledTerminal = tripId ? tripTerminalIndex.get(tripId) : null;
-          const scheduledHeadsign = tripId ? tripHeadsignIndex.get(tripId) : null;
+          // NYCT realtime trip IDs commonly prepend the scheduled GTFS trip ID
+          // with the trip's start time (for example 075350_1..S15R).
+          // Match both the full realtime ID and the scheduled suffix.
+          const scheduledTripId = tripId && tripId.includes("_") ? tripId.slice(tripId.indexOf("_") + 1) : tripId;
+          const scheduledTerminal = tripId
+            ? (tripTerminalIndex.get(tripId) || tripTerminalIndex.get(scheduledTripId))
+            : null;
+          const scheduledHeadsign = tripId
+            ? (tripHeadsignIndex.get(tripId) || tripHeadsignIndex.get(scheduledTripId))
+            : null;
           const terminalStopId = lastUpdate && lastUpdate.stopId || null;
           const terminalName = terminalStopId ? (stopNameIndex.get(terminalStopId) || stopNameIndex.get(terminalStopId.replace(/[NS]$/, "")) || null) : null;
           const resolvedHeadsign = scheduledTerminal || scheduledHeadsign || terminalName || null;
