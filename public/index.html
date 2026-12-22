@@ -104,9 +104,9 @@ function renderAlerts(){
     const dateHtml=[...dateGroups.entries()].map(([date,alerts])=>
       '<div class="alert-date">'+esc(date)+'</div>'+alerts.map(a=>{
         const title=a.header||"Subway service alert";
-        const desc=a.description||"Check the MTA for more details.";
+        const desc=a.description||"";
         const routesForAlert=[...new Set(a.routes||[])];
-        return '<article class="alert-card"><strong>'+esc(title)+'</strong><p>'+esc(desc)+'</p>'+(routesForAlert.length?'<div class="alert-routes">'+routesForAlert.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':"")+'</article>';
+        return '<article class="alert-card"><strong>'+esc(title)+'</strong>'+(desc?'<p>'+esc(desc)+'</p>':"")+(routesForAlert.length?'<div class="alert-routes">'+routesForAlert.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':"")+'</article>';
       }).join("")
     ).join("");
     const routeBadge=route==="System-wide"?"!":esc(route);
