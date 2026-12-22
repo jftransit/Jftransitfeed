@@ -65,7 +65,7 @@ async function searchStations(q){
     if(!d.stations.length){$("search-results").innerHTML='<div class="panel empty">No stations found. Try a different spelling or a shorter search.</div>';return;}
     $("search-results").innerHTML=d.stations.map(s=>'<button class="result" type="button" data-id="'+esc(s.id)+'"><span><strong>'+esc(s.name)+'</strong><small>'+(s.routes&&s.routes.length?'Routes: '+s.routes.map(route=>'<span class="route '+routeClass(route)+'" style="display:inline-grid;width:23px;height:23px;font-size:10px;vertical-align:middle;margin:4px 3px 0 0">'+esc(route)+'</span>').join(''):'Routes unavailable')+'</small></span><span class="arrow">›</span></button>').join("");
     $("search-results").querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>showArrivals(d.stations[i])));
-  }catch(e){if(request===searchRequest)$("search-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
+  }catch(e){if(e.name==="AbortError")return;if(request===searchRequest)$("search-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
 }
 function displayRoute(route){
   const r=String(route||"").toUpperCase();
