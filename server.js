@@ -172,12 +172,21 @@ app.get("/api/feeds", async (_req, res) => {
   const data = await getLiveData();
   res.json({ service: "JF Transit Live", feeds: data.feeds, updatedAt: data.updatedAt });
 });
+function normalizeStationSearch(value) {
+  return String(value || "").toLowerCase().trim()
+    .replace(/\b(\d+)(st|nd|rd|th)\b/g, "$1")
+    .replace(/\bstreet\b/g, "st")
+    .replace(/\bavenue\b/g, "av")
+    .replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/\s+/g, " ");
+}
+
 app.get("/api/stations", async (req, res) => {
   try {
     const all = await loadStations();
-    const q = String(req.query.q || "").trim().toLowerCase();
+    const q = normalizeStationSearch(req.query.q);
     if (q.length < 2) return res.json({ status: "ok", count: all.length, stations: [] });
-    const matches = all.filter(s => s.name.toLowerCase().includes(q)).slice(0, 30);
+    const matches = all.filter(s => normalizeStationSearch(s.name).includes(q)).slice(0, 30);
     res.json({ status: "ok", count: matches.length, totalStations: all.length, stations: matches.map(({ id, name, latitude, longitude, stopIds }) => ({ id, name, latitude, longitude, stopIds })) });
   } catch (error) {
     res.status(502).json({ status: "error", message: "Station list could not be loaded: " + error.message, stations: [] });
