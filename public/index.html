@@ -147,16 +147,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 <p class="intro">See the next subway trains arriving at any NYC station.</p>
 <form class="search" id="search-form"><input id="station-search" type="search" placeholder="Try 125 St, Times Sq, Grand Central…" aria-label="Search subway stations" minlength="2"><button type="submit">Search</button></form>
 <p class="help">Start typing and select your station.</p>
-<section class="panel" id="metro-north-panel" style="margin:16px 0">
-<div class="arrival-intro"><div><strong>Metro-North Railroad</strong><span>Search a station for live train predictions</span></div><small>METRO-NORTH</small></div>
-<form class="search" id="metro-north-search"><input id="metro-north-query" type="search" placeholder="Grand Central, Fordham, White Plains…" minlength="2" autocomplete="off" aria-label="Search Metro-North stations"><button type="submit">Search</button></form>
-<div class="help">Metro-North arrivals are shown separately from subway trains.</div><div id="metro-north-results" aria-live="polite"><div class="empty">Search for a Metro-North station.</div></div>
-</section>
-<section class="panel" id="lirr-panel" style="margin:16px 0">
-<div class="arrival-intro"><div><strong>Long Island Rail Road</strong><span>Search a station for live train predictions</span></div><small>LIRR</small></div>
-<form class="search" id="lirr-search"><input id="lirr-query" type="search" placeholder="Jamaica, Mineola, Hicksville…" minlength="2" autocomplete="off" aria-label="Search LIRR stations"><button type="submit">Search</button></form>
-<div class="help">LIRR arrivals are shown separately from subway trains.</div><div id="lirr-results" aria-live="polite"><div class="empty">Search for a LIRR station.</div></div>
-</section>
+
 
 <div id="search-results" aria-live="polite"></div>
 <section id="arrival-section" hidden>
@@ -194,6 +185,16 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 </section>
 <div class="section-head"><h2>MTA Subway Maps</h2><span>Official MTA maps</span></div>
 <div class="map-links"><a class="map-link" href="https://www.mta.info/map/5256" target="_blank" rel="noopener"><b>🗺️ Current Subway Map</b><small>Open the current official NYC subway map.</small><span>View MTA map ↗</span></a><a class="map-link" href="https://www.mta.info/map/5336" target="_blank" rel="noopener"><b>🌙 Late-Night Subway Map</b><small>See the MTA map for late-night service, approximately 11 PM–5 AM.</small><span>View night map ↗</span></a></div>
+<section class="panel" id="metro-north-panel" style="margin:16px 0">
+<div class="arrival-intro"><div><strong>Metro-North Railroad</strong><span>Search a station for live train predictions</span></div><small>METRO-NORTH</small></div>
+<form class="search" id="metro-north-search"><input id="metro-north-query" type="search" placeholder="Grand Central, Fordham, White Plains…" minlength="2" autocomplete="off" aria-label="Search Metro-North stations"><button type="submit">Search</button></form>
+<div class="help">Metro-North arrivals are shown separately from subway trains.</div><div id="metro-north-results" aria-live="polite"><div class="empty">Search for a Metro-North station.</div></div>
+</section>
+<section class="panel" id="lirr-panel" style="margin:16px 0">
+<div class="arrival-intro"><div><strong>Long Island Rail Road</strong><span>Search a station for live train predictions</span></div><small>LIRR</small></div>
+<form class="search" id="lirr-search"><input id="lirr-query" type="search" placeholder="Jamaica, Mineola, Hicksville…" minlength="2" autocomplete="off" aria-label="Search LIRR stations"><button type="submit">Search</button></form>
+<div class="help">LIRR arrivals are shown separately from subway trains.</div><div id="lirr-results" aria-live="polite"><div class="empty">Search for a LIRR station.</div></div>
+</section>
 <div class="section-head"><h2>Explore Stations Map</h2><span>Tap a station for arrivals</span></div><div class="panel"><div id="station-map" role="application" aria-label="Interactive map of NYC subway stations"></div><p class="help" style="margin:10px 0 0">Station markers show locations. Select a marker, then choose arrivals to see upcoming trains.</p></div>
 <div class="section-head" id="train-game-heading" hidden><h2>Train Operator Simulator</h2><span>Can you stop on target?</span></div>
 <section class="panel train-game" id="train-game" aria-label="Train Operator Simulator" hidden>
