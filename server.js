@@ -247,7 +247,7 @@ app.get("/api/stations", async (req, res) => {
   try {
     const all = await loadStations();
     if (req.query.all === "true") {
-      return res.json({ status: "ok", count: all.length, stations: all.map(({ id, name, latitude, longitude, routes }) => ({ id, name, latitude, longitude, routes: routes || [] })) });
+      return res.json({ status: "ok", count: all.length, stations: all.map(({ id, name, borough, latitude, longitude, routes }) => ({ id, name, borough: borough || "", latitude, longitude, routes: routes || [] })) });
     }
     const q = normalizeStationSearch(req.query.q);
     if (q.length < 2) return res.json({ status: "ok", count: all.length, stations: [] });
