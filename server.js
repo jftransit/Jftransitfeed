@@ -202,26 +202,26 @@ app.get("/api/feeds", async (_req, res) => {
 });
 function normalizeStationSearch(value) {
   return String(value || "").toLowerCase().trim()
-    .replace(/\\b(\\d+)(st|nd|rd|th)\\b/g, "$1")
-    .replace(/\\bsubway\\s+station\\b/g, " ")
-    .replace(/\\bstation\\b/g, " ")
-    .replace(/\\bstreet\\b/g, "st")
-    .replace(/\\bavenue\\b/g, "av")
-    .replace(/\\bsquare\\b/g, "sq")
+    .replace(/\b(\d+)(st|nd|rd|th)\b/g, "$1")
+    .replace(/\bsubway\s+station\b/g, " ")
+    .replace(/\bstation\b/g, " ")
+    .replace(/\bstreet\b/g, "st")
+    .replace(/\bavenue\b/g, "av")
+    .replace(/\bsquare\b/g, "sq")
     .replace(/[^a-z0-9]+/g, " ").trim()
-    .replace(/\\s+/g, " ");
+    .replace(/\s+/g, " ");
 }
 
 function stationSearchVariants(value) {
   const normalized = normalizeStationSearch(value);
   const variants = new Set([normalized]);
   // Treat common MTA abbreviations and their full forms as equivalent.
-  variants.add(normalized.replace(/\\bsq\\b/g, "square"));
-  variants.add(normalized.replace(/\\bsquare\\b/g, "sq"));
-  variants.add(normalized.replace(/\\bav\\b/g, "avenue"));
-  variants.add(normalized.replace(/\\bavenue\\b/g, "av"));
-  variants.add(normalized.replace(/\\bst\\b/g, "street"));
-  variants.add(normalized.replace(/\\bstreet\\b/g, "st"));
+  variants.add(normalized.replace(/\bsq\b/g, "square"));
+  variants.add(normalized.replace(/\bsquare\b/g, "sq"));
+  variants.add(normalized.replace(/\bav\b/g, "avenue"));
+  variants.add(normalized.replace(/\bavenue\b/g, "av"));
+  variants.add(normalized.replace(/\bst\b/g, "street"));
+  variants.add(normalized.replace(/\bstreet\b/g, "st"));
   return [...variants].filter(Boolean);
 }
 app.get("/api/stations", async (req, res) => {
