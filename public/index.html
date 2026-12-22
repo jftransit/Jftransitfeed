@@ -267,7 +267,7 @@ function showArrivals(station){
   $("arrival-results").innerHTML='<div class="panel empty">Loading live predictions…</div>';
   loadArrivals();if(arrivalTimer)clearInterval(arrivalTimer);arrivalTimer=setInterval(loadArrivals,30000);
 }
-$("alerts-toggle").addEventListener("click",()=>{const button=$("alerts-toggle");const opening=button.getAttribute("aria-expanded")!=="true";button.setAttribute("aria-expanded",String(opening));$("alerts-results").hidden=!opening;});
+
 $("station-search").addEventListener("input",e=>{const q=e.target.value.trim();clearTimeout(searchDebounce);if(q.length<2){searchRequest++;$("search-results").innerHTML='<div class="panel empty">Type at least 2 letters to find a station.</div>';return;}searchDebounce=setTimeout(()=>searchStations(q),110);});
 $("search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("station-search").value.trim();clearTimeout(searchDebounce);if(q.length>=2)searchStations(q);});
 $("back-button").addEventListener("click",()=>{selectedStation=null;$("arrival-section").hidden=true;if(arrivalTimer)clearInterval(arrivalTimer);});
