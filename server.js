@@ -324,14 +324,25 @@ async function getAlerts() {
     for (const entity of decoded.entity || []) {
       const a = entity.alert;
       if (!a) continue;
+      const activePeriods = (a.activePeriod || []).map(p => ({ start: epochToIso(p.start), end: epochToIso(p.end) }));
+      const now = Math.floor(Date.now() / 1000);
+      const isActive = !activePeriods.length || activePeriods.some(p => {
+        const start = p.start ? Math.floor(new Date(p.start).getTime() / 1000) : null;
+        const end = p.end ? Math.floor(new Date(p.end).getTime() / 1000) : null;
+        return (start == null || start <= now) && (end == null || end >= now);
+      });
+      if (!isActive) continue;
+      const effectNames = { 1: "NO SERVICE", 2: "REDUCED SERVICE", 3: "DELAYS", 4: "DETOUR", 5: "ADDITIONAL SERVICE", 6: "SERVICE CHANGE", 7: "SERVICE CHANGE", 8: "SERVICE UPDATE", 9: "STOP MOVED" };
       alerts.push({
         id: entity.id,
         header: textValue(a.headerText && a.headerText.translation),
         description: textValue(a.descriptionText && a.descriptionText.translation),
         url: textValue(a.url && a.url.translation),
-        routes: (a.informedEntity || []).map(x => x.routeId).filter(Boolean),
-        stops: (a.informedEntity || []).map(x => x.stopId).filter(Boolean),
-        activePeriods: (a.activePeriod || []).map(p => ({ start: epochToIso(p.start), end: epochToIso(p.end) }))
+        effect: a.effect == null ? null : Number(a.effect),
+        effectLabel: effectNames[Number(a.effect)] || "ACTIVE ALERT",
+        routes: [...new Set((a.informedEntity || []).map(x => x.routeId).filter(Boolean))],
+        stops: [...new Set((a.informedEntity || []).map(x => x.stopId).filter(Boolean))],
+        activePeriods
       });
     }
     const data = { status: "connected", count: alerts.length, alerts, updatedAt: new Date().toISOString() };
