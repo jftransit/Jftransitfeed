@@ -464,7 +464,7 @@ async function loadCommuterRail(key){
   const stations=base.map(parent=>{
    const children=childrenByParent.get(parent.stop_id)||[];
    const ids=[parent.stop_id,...children.map(s=>s.stop_id)];
-   return {id:parent.stop_id,name:parent.stop_name,latitude:Number(parent.stop_lat),longitude:Number(parent.stop_lon),stopIds:ids,routes:allRouteNames};
+   return {id:parent.stop_id,name:parent.stop_name,latitude:Number(parent.stop_lat),longitude:Number(parent.stop_lon),stopIds:ids,routes:[]};
   }).filter(s=>s.name);
   if(!stations.length)throw new Error(config.name+" station directory loaded but contained no searchable stations.");
   const stopNames=new Map(stops.map(s=>[s.stop_id,s.stop_name]));
