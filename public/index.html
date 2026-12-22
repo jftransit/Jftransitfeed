@@ -273,7 +273,7 @@ $("search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("sta
 $("back-button").addEventListener("click",()=>{selectedStation=null;$("arrival-section").hidden=true;if(arrivalTimer)clearInterval(arrivalTimer);});
 document.querySelectorAll("[data-hub-tab]").forEach(button=>button.addEventListener("click",()=>switchHubTab(button.dataset.hubTab)));
 $("clear-alert-filter").addEventListener("click",()=>{selectedRoute=null;document.querySelectorAll(".line[data-route]").forEach(b=>b.classList.remove("selected"));renderAlerts();});
-document.querySelectorAll(".line[data-route]").forEach(button=>button.addEventListener("click",()=>{
+document.querySelectorAll("#route-hub .line[data-route]:not(.all-lines-picker .line)").forEach(button=>button.addEventListener("click",()=>{
   const route=button.dataset.route;
   selectedRoute=selectedRoute===route?null:route;
   document.querySelectorAll(".line[data-route]").forEach(b=>b.classList.toggle("selected",b.dataset.route===selectedRoute));
