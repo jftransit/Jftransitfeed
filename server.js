@@ -27,6 +27,7 @@ let alertCache = { at: 0, data: null };
 let stationCache = { at: 0, stations: null, error: null };
 let stationSearchIndex = null;
 let stationLoadingPromise = null;
+let tripHeadsignIndex = new Map();
 const stationSearchCache = new Map();
 
 function decodeFeed(buffer) {
@@ -61,12 +62,17 @@ async function loadStationsInternal() {
     const tripsEntry = zip.getEntry("trips.txt");
     const timesEntry = zip.getEntry("stop_times.txt");
     const routeNames = new Map();
+    const tripHeadsigns = new Map();
     if (routesEntry && tripsEntry && timesEntry) {
       const routeRows = parse(routesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
       const tripRows = parse(tripsEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
       const routeByTrip = new Map();
       routeRows.forEach(r => routeNames.set(r.route_id, r.route_short_name || r.route_long_name || r.route_id));
-      tripRows.forEach(t => routeByTrip.set(t.trip_id, t.route_id));
+      tripRows.forEach(t => {
+        routeByTrip.set(t.trip_id, t.route_id);
+        if (t.trip_headsign) tripHeadsigns.set(t.trip_id, t.trip_headsign);
+      });
+      tripHeadsignIndex = tripHeadsigns;
       const stopRoutes = new Map();
       const timeRows = parse(timesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
       timeRows.forEach(t => {
@@ -149,6 +155,7 @@ async function getLiveData() {
             trips.push({
               route,
               tripId: t.trip && t.trip.tripId || null,
+              headsign: tripHeadsignIndex.get(t.trip && t.trip.tripId) || null,
               stopId: stop.stopId || null,
               stopSequence: stop.stopSequence == null ? null : Number(stop.stopSequence),
               arrivalTime: epochToIso(time),
