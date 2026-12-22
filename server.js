@@ -25,6 +25,8 @@ const CACHE_MS = 15000;
 let liveCache = { at: 0, data: null };
 let alertCache = { at: 0, data: null };
 let stationCache = { at: 0, stations: null, error: null };
+let stationSearchIndex = null;
+const stationSearchCache = new Map();
 
 function decodeFeed(buffer) {
   return GtfsRealtimeBindings.transit_realtime.FeedMessage.decode(buffer);
@@ -101,6 +103,8 @@ async function loadStations() {
       }
     }
     stationCache = { at: Date.now(), stations, error: null };
+    stationSearchIndex = stations.map(station => ({ station, variants: stationSearchVariants(station.name) }));
+    stationSearchCache.clear();
     return stations;
   } catch (error) {
     stationCache = { at: Date.now(), stations: null, error: error.message };
@@ -227,21 +231,27 @@ function stationSearchVariants(value) {
 app.get("/api/stations", async (req, res) => {
   try {
     const all = await loadStations();
+    if (req.query.all === "true") {
+      return res.json({ status: "ok", count: all.length, stations: all.map(({ id, name, latitude, longitude, routes }) => ({ id, name, latitude, longitude, routes: routes || [] })) });
+    }
     const q = normalizeStationSearch(req.query.q);
     if (q.length < 2) return res.json({ status: "ok", count: all.length, stations: [] });
+    if (stationSearchCache.has(q)) return res.json(stationSearchCache.get(q));
     const queryVariants = stationSearchVariants(req.query.q);
-    const matches = all.map(station => {
-      const name = normalizeStationSearch(station.name);
-      const nameVariants = stationSearchVariants(station.name);
-      const exact = nameVariants.some(value => queryVariants.includes(value));
-      const starts = nameVariants.some(value => queryVariants.some(query => value.startsWith(query)));
-      const contains = nameVariants.some(value => queryVariants.some(query => value.includes(query)));
-      return { station, score: exact ? 0 : starts ? 1 : contains ? 2 : 99 };
-    }).filter(item => item.score < 99)
-      .sort((a, b) => a.score - b.score || a.station.name.localeCompare(b.station.name))
-      .slice(0, 50)
-      .map(item => item.station);
-    res.json({ status: "ok", count: matches.length, totalStations: all.length, stations: matches.map(({ id, name, latitude, longitude, stopIds, routes }) => ({ id, name, latitude, longitude, stopIds, routes: routes || [] })) });
+    const index = stationSearchIndex || all.map(station => ({ station, variants: stationSearchVariants(station.name) }));
+    const matches = [];
+    for (const item of index) {
+      const exact = item.variants.some(value => queryVariants.includes(value));
+      const starts = !exact && item.variants.some(value => queryVariants.some(query => value.startsWith(query)));
+      const contains = !exact && !starts && item.variants.some(value => queryVariants.some(query => value.includes(query)));
+      const score = exact ? 0 : starts ? 1 : contains ? 2 : 99;
+      if (score < 99) matches.push({ station: item.station, score });
+    }
+    matches.sort((a, b) => a.score - b.score || a.station.name.localeCompare(b.station.name));
+    const result = { status: "ok", count: Math.min(matches.length, 50), totalStations: all.length, stations: matches.slice(0, 50).map(({ station }) => ({ id: station.id, name: station.name, latitude: station.latitude, longitude: station.longitude, stopIds: station.stopIds, routes: station.routes || [] })) };
+    stationSearchCache.set(q, result);
+    if (stationSearchCache.size > 100) stationSearchCache.delete(stationSearchCache.keys().next().value);
+    res.json(result);
   } catch (error) {
     res.status(502).json({ status: "error", message: "Station list could not be loaded: " + error.message, stations: [] });
   }
@@ -265,4 +275,7 @@ app.get("/api/stations/:id/arrivals", async (req, res) => {
   }
 });
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
-app.listen(PORT, () => console.log("JF Transit Live listening on port " + PORT));
+app.listen(PORT, () => {
+  console.log("JF Transit Live listening on port " + PORT);
+  loadStations().catch(error => console.error("Station directory preload failed:", error.message));
+});
