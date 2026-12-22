@@ -34,6 +34,7 @@ let stationCache = { at: 0, stations: null, error: null };
 let stationSearchIndex = null;
 let stationLoadingPromise = null;
 let tripHeadsignIndex = new Map();
+let stopNameIndex = new Map();
 const stationSearchCache = new Map();
 
 function decodeFeed(buffer) {
@@ -69,6 +70,7 @@ async function loadStationsInternal() {
     const timesEntry = zip.getEntry("stop_times.txt");
     const routeNames = new Map();
     const tripHeadsigns = new Map();
+    const stopNames = new Map(rows.map(stop => [stop.stop_id, stop.stop_name]));
     const stopRouteOrder = new Map();
     if (routesEntry && tripsEntry && timesEntry) {
       const routeRows = parse(routesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
@@ -82,6 +84,7 @@ async function loadStationsInternal() {
         if (t.trip_headsign) tripHeadsigns.set(t.trip_id, t.trip_headsign);
       });
       tripHeadsignIndex = tripHeadsigns;
+      stopNameIndex = stopNames;
       const stopRoutes = new Map();
       const timeRows = parse(timesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
       const parentByStop = new Map();
@@ -175,13 +178,24 @@ async function getLiveData(routes = null) {
         if (entity.tripUpdate) {
           const t = entity.tripUpdate;
           const route = t.trip && t.trip.routeId || null;
-          for (const stop of t.stopTimeUpdate || []) {
+          const updates = t.stopTimeUpdate || [];
+          const lastUpdate = updates.reduce((last, item) => {
+            if (!last) return item;
+            const a = Number(item.stopSequence || 0), b = Number(last.stopSequence || 0);
+            return a > b ? item : last;
+          }, null);
+          const tripId = t.trip && t.trip.tripId || null;
+          const scheduledHeadsign = tripId ? tripHeadsignIndex.get(tripId) : null;
+          const terminalStopId = lastUpdate && lastUpdate.stopId || null;
+          const terminalName = terminalStopId ? (stopNameIndex.get(terminalStopId) || stopNameIndex.get(terminalStopId.replace(/[NS]$/, "")) || null) : null;
+          const resolvedHeadsign = scheduledHeadsign || terminalName || null;
+          for (const stop of updates) {
             const event = stop.arrival || stop.departure;
             const time = event && event.time != null ? Number(event.time) : null;
             trips.push({
               route,
-              tripId: t.trip && t.trip.tripId || null,
-              headsign: tripHeadsignIndex.get(t.trip && t.trip.tripId) || null,
+              tripId,
+              headsign: resolvedHeadsign,
               stopId: stop.stopId || null,
               stopSequence: stop.stopSequence == null ? null : Number(stop.stopSequence),
               arrivalTime: epochToIso(time),
