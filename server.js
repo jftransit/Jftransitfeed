@@ -215,7 +215,7 @@ app.get("/api/stations", async (req, res) => {
     const q = normalizeStationSearch(req.query.q);
     if (q.length < 2) return res.json({ status: "ok", count: all.length, stations: [] });
     const matches = all.filter(s => normalizeStationSearch(s.name).includes(q)).slice(0, 30);
-    res.json({ status: "ok", count: matches.length, totalStations: all.length, stations: matches.map(({ id, name, latitude, longitude, stopIds }) => ({ id, name, latitude, longitude, stopIds })) });
+    res.json({ status: "ok", count: matches.length, totalStations: all.length, stations: matches.map(({ id, name, latitude, longitude, stopIds, routes }) => ({ id, name, latitude, longitude, stopIds, routes: routes || [] })) });
   } catch (error) {
     res.status(502).json({ status: "error", message: "Station list could not be loaded: " + error.message, stations: [] });
   }
