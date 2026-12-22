@@ -22,7 +22,13 @@ const FEEDS = [
 const ALERTS_URL = "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts";
 const STATIC_GTFS_URL = "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip";
 const CACHE_MS = 15000;
-let liveCache = { at: 0, data: null };
+const liveCacheByKey = new Map();
+const FEED_ROUTES = {
+  "1-2-3-4-5-6-7": ["1","2","3","4","5","6","7","GS"],
+  "A-C-E": ["A","C","E"], "B-D-F-M": ["B","D","F","M"], G: ["G"],
+  "J-Z": ["J","Z"], "N-Q-R-W": ["N","Q","R","W"], L: ["L"],
+  "Staten Island Railway": ["SI","SIR"]
+};
 let alertCache = { at: 0, data: null };
 let stationCache = { at: 0, stations: null, error: null };
 let stationSearchIndex = null;
@@ -67,20 +73,33 @@ async function loadStationsInternal() {
       const routeRows = parse(routesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
       const tripRows = parse(tripsEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
       const routeByTrip = new Map();
+      const directionByTrip = new Map();
       routeRows.forEach(r => routeNames.set(r.route_id, r.route_short_name || r.route_long_name || r.route_id));
       tripRows.forEach(t => {
         routeByTrip.set(t.trip_id, t.route_id);
+        directionByTrip.set(t.trip_id, String(t.direction_id || "0"));
         if (t.trip_headsign) tripHeadsigns.set(t.trip_id, t.trip_headsign);
       });
       tripHeadsignIndex = tripHeadsigns;
       const stopRoutes = new Map();
+      const stopRouteOrder = new Map();
       const timeRows = parse(timesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
+      const parentByStop = new Map();
+      rows.forEach(stop => parentByStop.set(stop.stop_id, stop.parent_station || stop.stop_id));
       timeRows.forEach(t => {
         const routeId = routeByTrip.get(t.trip_id);
         const routeName = routeNames.get(routeId);
         if (!routeName || !t.stop_id) return;
         if (!stopRoutes.has(t.stop_id)) stopRoutes.set(t.stop_id, new Set());
         stopRoutes.get(t.stop_id).add(routeName);
+        const parentId = parentByStop.get(t.stop_id) || t.stop_id;
+        const order = Number(t.stop_sequence);
+        if (Number.isFinite(order)) {
+          if (!stopRouteOrder.has(routeName)) stopRouteOrder.set(routeName, new Map());
+          const routeMap = stopRouteOrder.get(routeName);
+          const previous = routeMap.get(parentId);
+          if (previous == null || order < previous) routeMap.set(parentId, order);
+        }
       });
       rows.forEach(stop => {
         if (!stopRoutes.has(stop.stop_id)) return;
@@ -100,7 +119,8 @@ async function loadStationsInternal() {
         latitude: Number(parent.stop_lat),
         longitude: Number(parent.stop_lon),
         stopIds: [parent.stop_id, ...children.map(c => c.stop_id)],
-        routes: [...stationRoutes].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        routes: [...stationRoutes].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+        routeOrder: Object.fromEntries([...stationRoutes].map(route => [route, (stopRouteOrder.get(route) && stopRouteOrder.get(route).get(parent.stop_id)) ?? null]))
       };
     });
     // Some schedule versions omit parent station records; keep standalone stops searchable too.
@@ -125,11 +145,15 @@ async function loadStations() {
   return stationLoadingPromise;
 }
 
-async function getLiveData() {
+async function getLiveData(routes = null) {
   // Load the static GTFS schedule before decoding realtime trips so destination/headsign lookups are ready.
   await loadStations();
-  if (liveCache.data && Date.now() - liveCache.at < CACHE_MS) return liveCache.data;
-  const results = await Promise.all(FEEDS.map(async feed => {
+  const wanted = routes && routes.length ? new Set(routes.map(route => String(route).toUpperCase())) : null;
+  const selectedFeeds = wanted ? FEEDS.filter(feed => (FEED_ROUTES[feed.name] || []).some(route => wanted.has(route))) : FEEDS;
+  const cacheKey = selectedFeeds.map(feed => feed.name).join("|");
+  const cached = liveCacheByKey.get(cacheKey);
+  if (cached && Date.now() - cached.at < CACHE_MS) return cached.data;
+  const results = await Promise.all(selectedFeeds.map(async feed => {
     try {
       const decoded = await fetchFeed(feed.url);
       const vehicles = [];
@@ -182,7 +206,8 @@ async function getLiveData() {
     feeds: results.map(({ name, status, error, feedTimestamp }) => ({ name, status, ...(error ? { error } : {}), ...(feedTimestamp ? { feedTimestamp } : {}) })),
     updatedAt: new Date().toISOString()
   };
-  liveCache = { at: Date.now(), data };
+  liveCacheByKey.set(cacheKey, { at: Date.now(), data });
+  if (liveCacheByKey.size > 24) liveCacheByKey.delete(liveCacheByKey.keys().next().value);
   return data;
 }
 async function getAlerts() {
@@ -249,7 +274,7 @@ app.get("/api/stations", async (req, res) => {
   try {
     const all = await loadStations();
     if (req.query.all === "true") {
-      return res.json({ status: "ok", count: all.length, stations: all.map(({ id, name, borough, latitude, longitude, routes }) => ({ id, name, borough: borough || "", latitude, longitude, routes: routes || [] })) });
+      return res.json({ status: "ok", count: all.length, stations: all.map(({ id, name, borough, latitude, longitude, routes, routeOrder }) => ({ id, name, borough: borough || "", latitude, longitude, routes: routes || [], routeOrder: routeOrder || {} })) });
     }
     const q = normalizeStationSearch(req.query.q);
     if (q.length < 2) return res.json({ status: "ok", count: all.length, stations: [] });
@@ -278,7 +303,7 @@ app.get("/api/stations/:id/arrivals", async (req, res) => {
     const stations = await loadStations();
     const station = stations.find(s => s.id === req.params.id);
     if (!station) return res.status(404).json({ status: "error", message: "Station not found.", arrivals: [] });
-    const live = await getLiveData();
+    const live = await getLiveData(station.routes || []);
     const ids = new Set(station.stopIds);
     const now = Date.now();
     const arrivals = live.trips
