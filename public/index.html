@@ -161,7 +161,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 <section class="panel booth-game" id="booth-game" aria-label="Subway Booth Simulator">
   <div class="booth-header"><div><div class="eyebrow">JF TRANSIT · BOOTH MANAGER</div><h3>Station Ticket Booth</h3><p>Serve customers, keep your inventory stocked, and grow your booth into a busy station business.</p></div><div class="booth-level"><small>LEVEL</small><strong id="booth-level">1</strong></div></div>
   <div class="booth-stats"><div><small>CASH</small><strong id="booth-cash">$100</strong></div><div><small>REPUTATION</small><strong id="booth-rep">100%</strong></div><div><small>SERVED</small><strong id="booth-served">0</strong></div><div><small>GOAL</small><strong id="booth-goal">5</strong></div></div>
-  <div class="booth-scene">
+  <div class="booth-scene" id="booth-scene">
     <div class="booth-sign">STATION SERVICE · TICKETS &amp; FARES</div>
     <div class="booth-window"><div class="booth-agent-avatar" id="booth-agent-avatar">🧑‍💼</div><div class="booth-window-glass"></div><div class="booth-counter"><span>METROCARD</span><span>OMNY</span><span>FARE INFO</span></div></div>
     <div class="booth-scene-foot"><span id="booth-staff-label">YOU · TICKET AGENT</span><span id="booth-booth-size">STANDARD BOOTH</span></div>
@@ -629,7 +629,7 @@ function boothRenderStats(){
  $("booth-level-description").textContent=boothShiftServed+" of "+goal+" customers served this level.";
  $("booth-progress-fill").style.width=Math.min(100,boothShiftServed/goal*100)+"%";
  $("booth-stock-total").textContent="Stock: "+boothItems.reduce((sum,item)=>sum+(boothUnlocked(item)?item.stock:0),0);
- $("booth-staff-label").textContent="YOU"+(boothStaff?" + "+boothStaff+" AGENT":"")+" · TICKET AGENT"+(boothWatchers?" · "+boothWatchers+" FARE WATCHER":"");
+ $("booth-staff-label").textContent="YOU"+(boothStaff?" + "+boothStaff+" AGENT":"")+" · TICKET AGENT"+(boothWatchers?" · "+boothWatchers+" FARE WATCHER":"");$("booth-agent-avatar").textContent=boothStaff?"🧑‍💼 🧑‍💼": "🧑‍💼";$("booth-scene").classList.toggle("expanded",boothExpansion>0);
  $("booth-booth-size").textContent=["STANDARD BOOTH","EXPANDED BOOTH","LARGE STATION BOOTH"][Math.min(boothExpansion,2)];
  $("booth-unlocks").textContent=boothLevel<2?"Next level unlocks: monthly cards and booth expansion.":boothLevel<3?"Next level unlocks: reduced-fare products and a second ticket agent.":boothLevel<4?"Next level unlocks: fare watcher and booth expansion.":boothLevel<5?"Next level unlocks: OMNY inventory and final booth upgrades.":"All core booth features unlocked.";
  $("booth-stock-list").innerHTML=boothItems.filter(boothUnlocked).map(item=>'<div class="booth-stock-row"><span>'+item.name+'</span><b>'+item.stock+'</b></div>').join("");
@@ -689,13 +689,13 @@ function boothSell(id){
  boothFeedback("Correct sale! +$"+item.price.toFixed(2)+". Keep an eye on your stock.");
  boothRenderStats();
  const goal=boothGoals[Math.min(boothLevel-1,boothGoals.length-1)];
- if(boothShiftServed>=goal){$("booth-next-customer").textContent="Complete Level "+boothLevel;$("booth-next-customer").onclick=boothCompleteLevel;}
+ if(boothShiftServed>=goal){$("booth-next-customer").textContent="Complete Level "+boothLevel;/* Level completion is handled by the single button listener below. */}
 }
 function boothCompleteLevel(){
  const goal=boothGoals[Math.min(boothLevel-1,boothGoals.length-1)];
  if(boothShiftServed<goal)return;
  boothLevel=Math.min(6,boothLevel+1);boothShiftServed=0;
- $("booth-next-customer").onclick=null;$("booth-next-customer").textContent="Next Customer";
+ /* Keep the existing click listener for the next shift. */$("booth-next-customer").textContent="Next Customer";
  boothRenderStats();boothRenderComputer();
  boothFeedback("Level complete! New products and management features have been unlocked. Check your booth computer.");
  $("booth-request").textContent="New level unlocked. Start serving your next shift!";
