@@ -1,91 +1,82 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101114">
-  <meta name="description" content="JF Transit Live — NYC subway information and railfan updates.">
-  <title>JF Transit Live</title>
-  <style>
-    :root{color-scheme:dark;--bg:#101114;--panel:#191b20;--panel2:#202329;--line:#30343d;--yellow:#f5c400;--muted:#a4a9b3;--white:#f7f7f5}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    header{padding:18px 18px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#101114ed;backdrop-filter:blur(12px);z-index:5}
-    .brand{display:flex;align-items:center;gap:11px}.mark{width:42px;height:42px;border-radius:50%;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:950;font-size:13px;letter-spacing:-1px}.brand strong{display:block;font-size:17px;letter-spacing:.3px}.brand small{color:var(--muted);font-size:11px;letter-spacing:1.5px;text-transform:uppercase}
-    .status{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}.dot{width:7px;height:7px;border-radius:50%;background:#d69b35}
-    main{max-width:850px;margin:auto;padding:22px 16px 50px}.eyebrow{color:var(--yellow);font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
-    h1{font-size:clamp(28px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spacing:-1.5px}.intro{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 22px}
-    .search{display:flex;gap:9px;margin:18px 0 20px}.search input{min-width:0;flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;color:white;font:inherit}.search button{border:0;border-radius:12px;background:var(--yellow);color:#111;font-weight:800;padding:0 17px}
-    .section-head{display:flex;align-items:center;justify-content:space-between;margin:25px 0 11px}.section-head h2{font-size:15px;margin:0}.section-head span{font-size:11px;color:var(--muted)}
-    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;min-height:100px}.tile .symbol{font-size:21px;margin-bottom:10px}.tile strong{display:block;font-size:14px}.tile p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.4}
-    .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.notice{display:flex;gap:11px;align-items:flex-start}.notice b{font-size:13px}.notice p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
-    .lines{display:flex;flex-wrap:wrap;gap:8px}.line{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;background:#555}.line.yellow{background:#fccc0a;color:#111}.line.green{background:#6cbe45;color:#111}.line.blue{background:#0039a6}.line.orange{background:#ff6319}.line.red{background:#ee352e}.line.purple{background:#b933ad}.line.gray{background:#a7a9ac;color:#111}.line.brown{background:#996633}
-    footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:var(--muted);font-size:11px;text-align:center}
-    @media(min-width:620px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.tile{min-height:115px}}
-  </style>
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101114">
+<meta name="description" content="JF Transit Live — NYC subway arrivals and transit updates."><title>JF Transit Live</title>
+<style>
+:root{color-scheme:dark;--bg:#101114;--panel:#191b20;--panel2:#202329;--line:#30343d;--yellow:#f5c400;--muted:#a4a9b3;--white:#f7f7f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#101114ed;backdrop-filter:blur(12px);z-index:5}
+.brand{display:flex;align-items:center;gap:11px}.mark{width:42px;height:42px;border-radius:50%;background:var(--yellow);color:#111;display:grid;place-items:center;font-weight:950}.brand strong{display:block;font-size:16px}.brand small{color:var(--muted);font-size:10px;letter-spacing:1.4px}.status{font-size:11px;color:var(--muted)}
+main{max-width:850px;margin:auto;padding:22px 16px 50px}.eyebrow{color:var(--yellow);font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spacing:-1.5px}.intro{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 20px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:24px 0 11px}.section-head h2{font-size:16px;margin:0}.section-head span{font-size:11px;color:var(--muted)}
+.search{display:flex;gap:9px;margin:16px 0 10px}.search input{min-width:0;flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;color:white;font:inherit}.search button,.back{border:0;border-radius:12px;background:var(--yellow);color:#111;font-weight:850;padding:0 17px}
+.help{font-size:11px;color:var(--muted);margin:0 0 16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}
+.result{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--white);margin:8px 0;cursor:pointer}.result strong{font-size:14px}.result small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.arrow{color:var(--yellow);font-size:20px}
+.empty{padding:18px;color:var(--muted);font-size:13px;text-align:center}.arrival{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;margin:8px 0}.route{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#555;display:grid;place-items:center;font-weight:850}.arrival-info{min-width:0;flex:1}.arrival-info strong{font-size:14px}.arrival-info small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.eta{text-align:right;font-weight:850;font-size:16px;color:var(--yellow)}.eta small{display:block;color:var(--muted);font-size:10px;font-weight:500}
+.lines{display:flex;flex-wrap:wrap;gap:8px}.line{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;background:#555}.line.yellow{background:#fccc0a;color:#111}.line.green{background:#6cbe45;color:#111}.line.blue{background:#0039a6}.line.orange{background:#ff6319}.line.red{background:#ee352e}.line.purple{background:#b933ad}.line.gray{background:#a7a9ac;color:#111}.line.brown{background:#996633}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px}.tile b{font-size:13px}.tile p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.4}
+footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:var(--muted);font-size:11px;text-align:center}
+@media(min-width:620px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style></head>
 <body>
-<header>
-  <div class="brand"><div class="mark">JF</div><div><strong>JF TRANSIT LIVE</strong><small>NYC • RAIL • TRANSIT</small></div></div>
-  <div class="status"><span class="dot"></span><span id="api-status">Connecting…</span></div>
-</header>
+<header><div class="brand"><div class="mark">JF</div><div><strong>JF TRANSIT LIVE</strong><small>NYC • RAIL • TRANSIT</small></div></div><div class="status" id="api-status">Checking MTA…</div></header>
 <main>
-  <div class="eyebrow">The city moves here</div>
-  <h1>NYC transit.<br>One place.</h1>
-  <p class="intro">A JF Transit project for subway information, service updates and the trains worth keeping an eye on.</p>
-  <form class="search" id="search-form"><input id="station-search" type="search" placeholder="Search stations or lines…" aria-label="Search stations or lines"><button type="submit">Search</button></form>
-  <div class="section-head"><h2>Subway lines</h2><span>New York City</span></div>
-  <div class="panel"><div class="lines">
-    <span class="line red">1</span><span class="line red">2</span><span class="line red">3</span><span class="line green">4</span><span class="line green">5</span><span class="line green">6</span><span class="line gray">6</span><span class="line purple">7</span><span class="line orange">A</span><span class="line orange">C</span><span class="line orange">E</span><span class="line blue">B</span><span class="line blue">D</span><span class="line blue">F</span><span class="line blue">M</span><span class="line brown">J</span><span class="line brown">Z</span><span class="line gray">L</span><span class="line yellow">N</span><span class="line yellow">Q</span><span class="line yellow">R</span><span class="line yellow">W</span><span class="line green">G</span><span class="line gray">S</span>
-  </div></div>
-  <div class="section-head"><h2>Explore JF Transit Live</h2><span>More features coming</span></div>
-  <div class="grid">
-    <article class="tile"><div class="symbol">🚇</div><strong>Live Subway</strong><p>Train locations and service information.</p></article>
-    <article class="tile"><div class="symbol">⚠️</div><strong>Service Alerts</strong><p>Disruptions and planned work.</p></article>
-    <article class="tile"><div class="symbol">🚆</div><strong>Fleet Watch</strong><p>Car assignments, sets and fleet notes.</p></article>
-    <article class="tile"><div class="symbol">📡</div><strong>Rare Sightings</strong><p>Unusual trains and community reports.</p></article>
-  </div>
-  <div class="section-head"><h2>Live data connection</h2><span id="updated">Checking</span></div>
-  <div class="panel notice"><div>ℹ️</div><div><b id="data-title">Dashboard is online</b><p id="data-message">The website is running. Live MTA vehicle positions and service alerts still need to be connected and tested before they are displayed as live data.</p></div></div>
-  <footer>JF TRANSIT LIVE · An independent transit project<br>Not affiliated with the MTA.</footer>
+<div class="eyebrow">The city moves here</div><h1>NYC transit.<br>One place.</h1>
+<p class="intro">Search a subway station to see live MTA arrival predictions.</p>
+<div class="section-head"><h2>Find a station</h2><span>NYC Subway</span></div>
+<form class="search" id="search-form"><input id="station-search" type="search" placeholder="Try 125 St, Times Sq, Grand Central…" aria-label="Search subway stations" minlength="2"><button type="submit">Search</button></form>
+<p class="help">Enter at least 2 letters, then tap a station to view upcoming trains.</p>
+<div id="search-results" aria-live="polite"><div class="panel empty">Search for a station to get started.</div></div>
+<section id="arrival-section" hidden>
+<div class="section-head"><h2 id="station-title">Arrivals</h2><button class="back" id="back-button" type="button">Back</button></div>
+<div class="help" id="arrival-updated">Live predictions from MTA</div>
+<div id="arrival-results" aria-live="polite"><div class="panel empty">Loading arrivals…</div></div>
+</section>
+<div class="section-head"><h2>Subway lines</h2><span>New York City</span></div>
+<div class="panel"><div class="lines">
+<span class="line red">1</span><span class="line red">2</span><span class="line red">3</span><span class="line green">4</span><span class="line green">5</span><span class="line green">6</span><span class="line gray">6</span><span class="line purple">7</span><span class="line orange">A</span><span class="line orange">C</span><span class="line orange">E</span><span class="line blue">B</span><span class="line blue">D</span><span class="line blue">F</span><span class="line blue">M</span><span class="line brown">J</span><span class="line brown">Z</span><span class="line gray">L</span><span class="line yellow">N</span><span class="line yellow">Q</span><span class="line yellow">R</span><span class="line yellow">W</span><span class="line green">G</span><span class="line gray">S</span>
+</div></div>
+<div class="section-head"><h2>Explore JF Transit Live</h2><span>More features coming</span></div>
+<div class="tiles"><div class="tile"><b>🚇 Live Subway</b><p>Station search and arrival predictions.</p></div><div class="tile"><b>⚠️ Service Alerts</b><p>Disruptions and planned work.</p></div><div class="tile"><b>🚆 Fleet Watch</b><p>Car assignments, sets and fleet notes.</p></div><div class="tile"><b>📡 Rare Sightings</b><p>Unusual trains and community reports.</p></div></div>
+<footer>JF TRANSIT LIVE · An independent transit project<br>Not affiliated with the MTA.</footer>
 </main>
 <script>
-  async function refreshLiveData(){
-    const label=document.getElementById("api-status");
-    const title=document.getElementById("data-title");
-    const message=document.getElementById("data-message");
-    const updated=document.getElementById("updated");
-    try{
-      const [liveResponse,alertResponse]=await Promise.all([fetch("/api/live"),fetch("/api/alerts")]);
-      const live=await liveResponse.json();
-      const alerts=await alertResponse.json();
-      if(live.status==="connected"){
-        label.textContent="MTA feeds responding";
-        title.textContent="MTA real-time feeds connected";
-        message.textContent=live.message+" We received "+live.vehicles.length+" vehicle-position records and "+live.trips.length+" upcoming stop-time records. "+(alerts.status==="connected" ? alerts.count+" service alerts loaded." : "Service alerts could not be loaded yet.");
-        updated.textContent="Updated "+new Date(live.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
-      }else{
-        label.textContent="MTA feed issue";
-        title.textContent="MTA data connection needs attention";
-        message.textContent=live.message||"No MTA subway feeds responded. The site itself is online; live data is not currently available.";
-        updated.textContent="Live data unavailable";
-      }
-    }catch(e){
-      label.textContent="Connection issue";
-      title.textContent="Live data temporarily unavailable";
-      message.textContent="The website is online, but it could not retrieve the MTA feeds. Please try again shortly.";
-      updated.textContent="Unavailable";
-    }
-  }
-  document.getElementById("search-form").addEventListener("submit",e=>{
-    e.preventDefault();
-    const q=document.getElementById("station-search").value.trim();
-    if(q){
-      document.getElementById("data-title").textContent="Station search";
-      document.getElementById("data-message").textContent='Station lookup for "'+q+'" is not connected yet. Live MTA feed ingestion is being tested first.';
-    }
-  });
-  refreshLiveData();
-  setInterval(refreshLiveData,30000);
-</script>
-</body>
-</html>
+let selectedStation=null,arrivalTimer=null;
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function checkApi(){try{const r=await fetch("/api/feeds");const d=await r.json();const n=(d.feeds||[]).filter(f=>f.status==="connected").length;$("api-status").textContent=n+" of 8 MTA feeds connected";}catch(e){$("api-status").textContent="MTA connection unavailable";}}
+async function searchStations(q){
+  $("search-results").innerHTML='<div class="panel empty">Searching MTA station directory…</div>';
+  $("arrival-section").hidden=true;
+  try{
+    const r=await fetch("/api/stations?q="+encodeURIComponent(q));const d=await r.json();
+    if(!r.ok||d.status!=="ok")throw new Error(d.message||"Station search failed.");
+    if(!d.stations.length){$("search-results").innerHTML='<div class="panel empty">No stations found. Try a different spelling or a shorter search.</div>';return;}
+    $("search-results").innerHTML=d.stations.map(s=>'<button class="result" type="button" data-id="'+esc(s.id)+'"><span><strong>'+esc(s.name)+'</strong><small>View upcoming trains</small></span><span class="arrow">›</span></button>').join("");
+    $("search-results").querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>showArrivals(d.stations[i])));
+  }catch(e){$("search-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
+}
+function routeClass(route){const r=String(route||"").toUpperCase();if("123".includes(r)&&r.length===1)return"red";if("456".includes(r)&&r.length===1)return"green";if(r==="7")return"purple";if("ACE".includes(r)&&r.length===1)return"orange";if("BDFM".includes(r)&&r.length===1)return"blue";if("JZ".includes(r)&&r.length===1)return"brown";if("NQRW".includes(r)&&r.length===1)return"yellow";if(r==="G")return"green";return"";}
+function etaLabel(min){return min<=0?"Due":min+" min";}
+async function loadArrivals(){
+  if(!selectedStation)return;
+  try{
+    const r=await fetch("/api/stations/"+encodeURIComponent(selectedStation.id)+"/arrivals");const d=await r.json();
+    if(!r.ok||d.status!=="ok")throw new Error(d.message||"Could not load arrivals.");
+    $("arrival-updated").textContent="Updated "+new Date(d.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+" · Refreshes every 30 seconds";
+    if(!d.arrivals.length){$("arrival-results").innerHTML='<div class="panel empty">No upcoming arrival predictions are currently available for this station. Try again in a moment.</div>';return;}
+    $("arrival-results").innerHTML=d.arrivals.map(a=>'<div class="arrival"><div class="route '+routeClass(a.route)+'">'+esc(a.route||"?")+'</div><div class="arrival-info"><strong>Subway train</strong><small>Estimated arrival · '+new Date(a.arrivalTime).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</small></div><div class="eta">'+etaLabel(a.minutes)+'<small>estimate</small></div></div>').join("");
+  }catch(e){$("arrival-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
+}
+function showArrivals(station){
+  selectedStation=station;$("station-title").textContent=station.name;$("arrival-section").hidden=false;
+  $("arrival-results").innerHTML='<div class="panel empty">Loading live predictions…</div>';
+  $("arrival-section").scrollIntoView({behavior:"smooth",block:"start"});
+  loadArrivals();if(arrivalTimer)clearInterval(arrivalTimer);arrivalTimer=setInterval(loadArrivals,30000);
+}
+$("search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("station-search").value.trim();if(q.length>=2)searchStations(q);});
+$("back-button").addEventListener("click",()=>{selectedStation=null;$("arrival-section").hidden=true;if(arrivalTimer)clearInterval(arrivalTimer);});
+checkApi();setInterval(checkApi,30000);
+</script></body></html>
