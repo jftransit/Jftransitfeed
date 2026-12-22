@@ -17,7 +17,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 .empty{padding:18px;color:var(--muted);font-size:13px;text-align:center}.arrival{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;margin:8px 0}.route{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#555;display:grid;place-items:center;font-weight:850}.route.red{background:#ee352e}.route.green{background:#00933c}.route.purple{background:#b933ad}.route.blue{background:#0039a6}.route.orange{background:#ff6319}.route.yellow{background:#fccc0a;color:#111}.route.brown{background:#996633}.route.gray{background:#a7a9ac;color:#111}.arrival-info{min-width:0;flex:1}.arrival-info strong{font-size:14px}.arrival-info small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.eta{text-align:right;font-weight:850;font-size:16px;color:var(--yellow)}.eta small{display:block;color:var(--muted);font-size:10px;font-weight:500}
 .lines{display:flex;flex-wrap:wrap;gap:8px}.line{width:32px;height:32px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;background:#555;cursor:pointer;transition:transform .12s,outline .12s}.line:active{transform:scale(.94)}.line.selected{outline:3px solid var(--white);outline-offset:3px}.line.yellow{background:#fccc0a;color:#111}.line.green{background:#6cbe45;color:#111}.line.blue{background:#0039a6}.line.orange{background:#ff6319}.line.red{background:#ee352e}.line.purple{background:#b933ad}.line.gray{background:#a7a9ac;color:#111}.line.brown{background:#996633}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px}.tile b{font-size:13px}.tile p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.4}
-.alert-card{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--yellow);border-radius:12px;padding:13px;margin:8px 0}.alert-card strong{font-size:13px}.alert-card p{font-size:12px;line-height:1.45;color:var(--muted);margin:7px 0 0;white-space:pre-wrap}.alert-routes{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}.alert-routes span{font-size:10px;background:var(--panel2);border:1px solid var(--line);padding:3px 7px;border-radius:20px;color:var(--white)}
+.alert-group{margin:12px 0 18px}.alert-group-head{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line);margin-bottom:8px}.alert-group-head strong{font-size:14px}.alert-date{font-size:10px;color:var(--yellow);font-weight:800;letter-spacing:1px;text-transform:uppercase;margin:12px 2px 5px}.alert-card{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--yellow);border-radius:12px;padding:13px;margin:8px 0}.alert-card strong{font-size:13px}.alert-card p{font-size:12px;line-height:1.45;color:var(--muted);margin:7px 0 0;white-space:pre-wrap}.alert-routes{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}.alert-routes span{font-size:10px;background:var(--panel2);border:1px solid var(--line);padding:3px 7px;border-radius:20px;color:var(--white)}
 footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:var(--muted);font-size:11px;text-align:center}
 @media(min-width:620px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style></head>
@@ -62,18 +62,53 @@ async function searchStations(q){
 }
 function routeClass(route){const r=String(route||"").toUpperCase();if("123".includes(r)&&r.length===1)return"red";if("456".includes(r)&&r.length===1)return"green";if(r==="7")return"purple";if("ACE".includes(r)&&r.length===1)return"blue";if("BDFM".includes(r)&&r.length===1)return"orange";if("JZ".includes(r)&&r.length===1)return"brown";if("NQRW".includes(r)&&r.length===1)return"yellow";if(r==="G")return"green";if(r==="L"||r==="S"||r==="SI")return"gray";return"";}
 function etaLabel(min){return min<=0?"Due":min+" min";}
+function alertDateLabel(alert){
+  const periods=alert.activePeriods||[];
+  const period=periods.find(p=>p.start||p.end);
+  if(!period)return "Date not provided";
+  const fmt=value=>value?new Date(value).toLocaleDateString([], {month:"short",day:"numeric",year:"numeric"}):"";
+  if(period.start&&period.end){
+    const first=fmt(period.start),last=fmt(period.end);
+    return first===last?first:first+" – "+last;
+  }
+  return period.start?"Starts "+fmt(period.start):"Until "+fmt(period.end);
+}
 function renderAlerts(){
-  const shown=selectedRoute?allAlerts.filter(a=>(a.routes||[]).includes(selectedRoute)):allAlerts;
-  $("alerts-updated").textContent=selectedRoute?"Filtered: "+selectedRoute+" train":"All subway routes";
-  if(!shown.length){
+  const grouped=new Map();
+  allAlerts.forEach(alert=>{
+    const routes=[...new Set((alert.routes||[]).filter(Boolean))];
+    const keys=routes.length?routes:["System-wide"];
+    keys.forEach(route=>{
+      if(selectedRoute&&route!==selectedRoute)return;
+      const date=alertDateLabel(alert);
+      if(!grouped.has(route))grouped.set(route,new Map());
+      const dates=grouped.get(route);
+      if(!dates.has(date))dates.set(date,[]);
+      dates.get(date).push(alert);
+    });
+  });
+  const routeOrder=["1","2","3","4","5","6","7","A","C","E","B","D","F","M","J","Z","L","N","Q","R","W","G","S","System-wide"];
+  const routes=[...grouped.keys()].sort((a,b)=>{
+    const ai=routeOrder.indexOf(a),bi=routeOrder.indexOf(b);
+    return (ai<0?999:ai)-(bi<0?999:bi);
+  });
+  $("alerts-updated").textContent=selectedRoute?"Showing "+selectedRoute+" train alerts":"Grouped by route and date";
+  if(!routes.length){
     $("alerts-results").innerHTML='<div class="panel empty">'+(selectedRoute?'No active MTA alerts specifically list the '+esc(selectedRoute)+' train right now.':'No active subway alerts reported by the MTA.')+'</div>';
     return;
   }
-  $("alerts-results").innerHTML=shown.map(a=>{
-    const routes=[...new Set(a.routes||[])];
-    const title=a.header||"Subway service alert";
-    const desc=a.description||"Check the MTA for more details.";
-    return '<article class="alert-card"><strong>'+esc(title)+'</strong><p>'+esc(desc)+'</p>'+(routes.length?'<div class="alert-routes">'+routes.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':"")+'</article>';
+  $("alerts-results").innerHTML=routes.map(route=>{
+    const dateGroups=grouped.get(route);
+    const dateHtml=[...dateGroups.entries()].map(([date,alerts])=>
+      '<div class="alert-date">'+esc(date)+'</div>'+alerts.map(a=>{
+        const title=a.header||"Subway service alert";
+        const desc=a.description||"Check the MTA for more details.";
+        const routesForAlert=[...new Set(a.routes||[])];
+        return '<article class="alert-card"><strong>'+esc(title)+'</strong><p>'+esc(desc)+'</p>'+(routesForAlert.length?'<div class="alert-routes">'+routesForAlert.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':"")+'</article>';
+      }).join("")
+    ).join("");
+    const routeBadge=route==="System-wide"?"!":esc(route);
+    return '<section class="alert-group"><div class="alert-group-head"><span class="route '+(route==="System-wide"?"gray":routeClass(route))+'">'+routeBadge+'</span><strong>'+(route==="System-wide"?"System-wide alerts":esc(route)+" train")+'</strong></div>'+dateHtml+'</section>';
   }).join("");
 }
 async function loadAlerts(){
