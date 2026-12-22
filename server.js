@@ -264,6 +264,8 @@ async function getLiveData(routes = null, forceRefresh = false) {
             ? (stopNameIndex.get(currentLocationStopId) || stopNameIndex.get(currentLocationStopId.replace(/[NS]$/, "")) || null)
             : null;
           const tripId = t.trip && t.trip.tripId || null;
+          // Keep the scheduled trip ID available for the optional next-stop fallback.
+          const scheduledTripId = tripId && tripId.includes("_") ? tripId.slice(tripId.indexOf("_") + 1) : tripId;
           for (let i = 0; i < updates.length; i++) {
             const stop = updates[i];
             const event = stop.arrival || stop.departure;
