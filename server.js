@@ -227,15 +227,19 @@ async function getLiveData(routes = null, forceRefresh = false) {
           // with the trip's start time (for example 075350_1..S15R).
           // Match both the full realtime ID and the scheduled suffix.
           const scheduledTripId = tripId && tripId.includes("_") ? tripId.slice(tripId.indexOf("_") + 1) : tripId;
-          const scheduledTerminal = tripId
-            ? (tripTerminalIndex.get(tripId) || tripTerminalIndex.get(scheduledTripId))
-            : null;
-          const scheduledHeadsign = tripId
-            ? (tripHeadsignIndex.get(tripId) || tripHeadsignIndex.get(scheduledTripId))
-            : null;
+          // NYCT realtime TripUpdates contain the remaining stop sequence for the
+          // actual operating trip. The final stop in that sequence is the best
+          // source for the train's current destination, including reroutes and
+          // trips that do not match the published static schedule.
           const terminalStopId = lastUpdate && lastUpdate.stopId || null;
-          const terminalName = terminalStopId ? (stopNameIndex.get(terminalStopId) || stopNameIndex.get(terminalStopId.replace(/[NS]$/, "")) || null) : null;
-          const resolvedHeadsign = scheduledTerminal || scheduledHeadsign || terminalName || null;
+          const normalizedTerminalStopId = terminalStopId ? terminalStopId.replace(/[NS]$/, "") : null;
+          const terminalName = terminalStopId
+            ? (stopNameIndex.get(terminalStopId) || stopNameIndex.get(normalizedTerminalStopId) || null)
+            : null;
+          // Do not substitute a static GTFS headsign/terminal when realtime
+          // does not identify the final stop: MTA notes realtime trips may be
+          // changed or added and cannot always be matched to static trips.
+          const resolvedHeadsign = terminalName || null;
           for (let i = 0; i < updates.length; i++) {
             const stop = updates[i];
             const event = stop.arrival || stop.departure;
