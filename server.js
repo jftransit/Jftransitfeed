@@ -202,19 +202,45 @@ app.get("/api/feeds", async (_req, res) => {
 });
 function normalizeStationSearch(value) {
   return String(value || "").toLowerCase().trim()
-    .replace(/\b(\d+)(st|nd|rd|th)\b/g, "$1")
-    .replace(/\bstreet\b/g, "st")
-    .replace(/\bavenue\b/g, "av")
+    .replace(/\\b(\\d+)(st|nd|rd|th)\\b/g, "$1")
+    .replace(/\\bsubway\\s+station\\b/g, " ")
+    .replace(/\\bstation\\b/g, " ")
+    .replace(/\\bstreet\\b/g, "st")
+    .replace(/\\bavenue\\b/g, "av")
+    .replace(/\\bsquare\\b/g, "sq")
     .replace(/[^a-z0-9]+/g, " ").trim()
-    .replace(/\s+/g, " ");
+    .replace(/\\s+/g, " ");
 }
 
+function stationSearchVariants(value) {
+  const normalized = normalizeStationSearch(value);
+  const variants = new Set([normalized]);
+  // Treat common MTA abbreviations and their full forms as equivalent.
+  variants.add(normalized.replace(/\\bsq\\b/g, "square"));
+  variants.add(normalized.replace(/\\bsquare\\b/g, "sq"));
+  variants.add(normalized.replace(/\\bav\\b/g, "avenue"));
+  variants.add(normalized.replace(/\\bavenue\\b/g, "av"));
+  variants.add(normalized.replace(/\\bst\\b/g, "street"));
+  variants.add(normalized.replace(/\\bstreet\\b/g, "st"));
+  return [...variants].filter(Boolean);
+}
 app.get("/api/stations", async (req, res) => {
   try {
     const all = await loadStations();
     const q = normalizeStationSearch(req.query.q);
     if (q.length < 2) return res.json({ status: "ok", count: all.length, stations: [] });
-    const matches = all.filter(s => normalizeStationSearch(s.name).includes(q)).slice(0, 30);
+    const queryVariants = stationSearchVariants(req.query.q);
+    const matches = all.map(station => {
+      const name = normalizeStationSearch(station.name);
+      const nameVariants = stationSearchVariants(station.name);
+      const exact = nameVariants.some(value => queryVariants.includes(value));
+      const starts = nameVariants.some(value => queryVariants.some(query => value.startsWith(query)));
+      const contains = nameVariants.some(value => queryVariants.some(query => value.includes(query)));
+      return { station, score: exact ? 0 : starts ? 1 : contains ? 2 : 99 };
+    }).filter(item => item.score < 99)
+      .sort((a, b) => a.score - b.score || a.station.name.localeCompare(b.station.name))
+      .slice(0, 50)
+      .map(item => item.station);
     res.json({ status: "ok", count: matches.length, totalStations: all.length, stations: matches.map(({ id, name, latitude, longitude, stopIds, routes }) => ({ id, name, latitude, longitude, stopIds, routes: routes || [] })) });
   } catch (error) {
     res.status(502).json({ status: "error", message: "Station list could not be loaded: " + error.message, stations: [] });
