@@ -191,23 +191,19 @@ function boroughName(value){
 function renderMyRouteStations(){
   const target=$("my-route-stations");
   if(!myRoutes.length){target.innerHTML='<div class="my-route-empty">Select a line to see its stations.</div>';return;}
-  const boroughOrder=["Bronx","Brooklyn","Manhattan","Queens","Staten Island","Other"];
   target.innerHTML=myRoutes.map(route=>{
-    const matches=routeStations.filter(station=>routeMatches(station,route));
-    const groups=new Map();
-    matches.forEach(station=>{
-      const borough=boroughName(station.borough);
-      if(!groups.has(borough))groups.set(borough,[]);
-      groups.get(borough).push(station);
+    const matches=routeStations.filter(station=>routeMatches(station,route)).sort((a,b)=>{
+      const aOrder=Number(a.routeOrder&&a.routeOrder[route]);
+      const bOrder=Number(b.routeOrder&&b.routeOrder[route]);
+      const aValid=Number.isFinite(aOrder),bValid=Number.isFinite(bOrder);
+      if(aValid&&bValid&&aOrder!==bOrder)return aOrder-bOrder;
+      if(aValid!==bValid)return aValid?-1:1;
+      return a.name.localeCompare(b.name);
     });
-    const boroughHtml=boroughOrder.filter(name=>groups.has(name)).map(borough=>{
-      const stations=groups.get(borough).sort((a,b)=>a.name.localeCompare(b.name));
-      return '<div class="my-route-borough">'+esc(borough)+'</div><div class="my-route-station-list">'+stations.map(station=>
-        '<button class="my-route-station" type="button" data-my-station="'+esc(station.id)+'">'+esc(station.name)+'</button>'
-      ).join("")+'</div>';
-    }).join("");
     return '<details class="my-route-group"><summary class="my-route-summary"><span class="route '+routeClass(route)+'">'+esc(route)+'</span>'+esc(route)+' train <span style="color:var(--muted);font-weight:500">'+matches.length+' stations</span></summary>'+
-      (matches.length?boroughHtml:'<div class="my-route-empty">No stations found for this route.</div>')+'</details>';
+      (matches.length?'<div class="my-route-station-list">'+matches.map((station,index)=>
+        '<button class="my-route-station" type="button" data-my-station="'+esc(station.id)+'">'+esc(station.name)+'</button>'
+      ).join("")+'</div>':'<div class="my-route-empty">No stations found for this route.</div>')+'</details>';
   }).join("");
   target.querySelectorAll("[data-my-station]").forEach(button=>button.addEventListener("click",()=>{
     const station=routeStations.find(item=>item.id===button.dataset.myStation);
