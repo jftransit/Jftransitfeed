@@ -281,7 +281,7 @@ app.get("/api/stations/:id/arrivals", async (req, res) => {
     const now = Date.now();
     const arrivals = live.trips
       .filter(t => ids.has(t.stopId) && t.arrivalTime && new Date(t.arrivalTime).getTime() >= now - 60000)
-      .map(t => ({ route: t.route, arrivalTime: t.arrivalTime, minutes: Math.max(0, Math.round((new Date(t.arrivalTime).getTime() - now) / 60000)), stopId: t.stopId, tripId: t.tripId, delaySeconds: t.delaySeconds }))
+      .map(t => ({ route: t.route, headsign: t.headsign || null, arrivalTime: t.arrivalTime, minutes: Math.max(0, Math.round((new Date(t.arrivalTime).getTime() - now) / 60000)), stopId: t.stopId, tripId: t.tripId, delaySeconds: t.delaySeconds }))
       .sort((a, b) => new Date(a.arrivalTime) - new Date(b.arrivalTime))
       .slice(0, 30);
     res.json({ status: "ok", station: { id: station.id, name: station.name }, arrivals, updatedAt: live.updatedAt, feedStatus: live.status });
