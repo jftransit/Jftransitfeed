@@ -462,6 +462,11 @@ function gtfsServiceActive(serviceId,dateParts,calendar,exceptions){
  const weekday={Mon:"monday",Tue:"tuesday",Wed:"wednesday",Thu:"thursday",Fri:"friday",Sat:"saturday",Sun:"sunday"}[dateParts.weekday];
  return row[weekday]==="1";
 }
+function gtfsDatePartsFromYmd(ymd){
+ const year=Number(ymd.slice(0,4)),month=Number(ymd.slice(4,6)),day=Number(ymd.slice(6,8));
+ const weekday=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(Date.UTC(year,month-1,day,12)).getUTCDay()];
+ return {year:String(year),month:String(month).padStart(2,"0"),day:String(day).padStart(2,"0"),weekday};
+}
 async function loadCommuterRail(key){
  const config=COMMUTER_RAIL[key];if(!config)throw new Error("Unknown transit system.");
  const cached=commuterRailCache.get(key);if(cached&&Date.now()-cached.at<6*60*60*1000)return cached.data;
@@ -540,10 +545,10 @@ app.get("/api/commuter/:rail/stations/:id/arrivals",async(req,res)=>{
   if(!station)return res.status(404).json({status:"error",message:"Station not found.",arrivals:[]});
   let live,mode=config.mode,arrivals=[];
   if(mode==="schedule"){
-   const nowParts=gtfsLocalDateParts(),today=gtfsServiceDate(nowParts),yesterdayDate=new Date(Date.UTC(Number(nowParts.year),Number(nowParts.month)-1,Number(nowParts.day)-1)),yp=gtfsLocalDateParts(yesterdayDate),serviceDates=[gtfsServiceDate(yp),today];
+   const nowParts=gtfsLocalDateParts(),today=gtfsServiceDate(nowParts),yesterdayDate=new Date(Date.UTC(Number(nowParts.year),Number(nowParts.month)-1,Number(nowParts.day)-1,12)),yesterday=String(yesterdayDate.getUTCFullYear())+String(yesterdayDate.getUTCMonth()+1).padStart(2,"0")+String(yesterdayDate.getUTCDate()).padStart(2,"0"),serviceDates=[yesterday,today];
    const now=Date.now(),ids=new Set(station.stopIds);
    for(const date of serviceDates){
-    const dateParts={...nowParts,year:date.slice(0,4),month:date.slice(4,6),day:date.slice(6,8)};
+    const dateParts=gtfsDatePartsFromYmd(date);
     for(const stopId of ids)for(const item of directory.timesByStop.get(stopId)||[]){
      const info=directory.tripInfo.get(item.tripId);if(!info||!gtfsServiceActive(info.serviceId,dateParts,directory.calendar,directory.exceptions))continue;
      const iso=gtfsDateTime(date,item.departure),time=new Date(iso).getTime();if(time<now-60000||time>now+12*60*60*1000)continue;
