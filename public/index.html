@@ -15,7 +15,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 .help{font-size:11px;color:var(--muted);margin:0 0 16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}
 .result{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--white);margin:8px 0;cursor:pointer}.result strong{font-size:14px}.result small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.arrow{color:var(--yellow);font-size:20px}
 .empty{padding:18px;color:var(--muted);font-size:13px;text-align:center}.arrival{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;margin:8px 0}.route{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#555;display:grid;place-items:center;font-weight:850}.route.red{background:#ee352e}.route.green{background:#00933c}.route.purple{background:#b933ad}.route.blue{background:#0039a6}.route.orange{background:#ff6319}.route.yellow{background:#fccc0a;color:#111}.route.brown{background:#996633}.route.gray{background:#a7a9ac;color:#111}.arrival-info{min-width:0;flex:1}.arrival-info strong{font-size:14px}.arrival-info small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.eta{text-align:right;font-weight:850;font-size:16px;color:var(--yellow)}.eta small{display:block;color:var(--muted);font-size:10px;font-weight:500}
-.lines{display:flex;flex-wrap:wrap;gap:8px}.line{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;background:#555}.line.yellow{background:#fccc0a;color:#111}.line.green{background:#6cbe45;color:#111}.line.blue{background:#0039a6}.line.orange{background:#ff6319}.line.red{background:#ee352e}.line.purple{background:#b933ad}.line.gray{background:#a7a9ac;color:#111}.line.brown{background:#996633}
+.lines{display:flex;flex-wrap:wrap;gap:8px}.line{width:32px;height:32px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;background:#555;cursor:pointer;transition:transform .12s,outline .12s}.line:active{transform:scale(.94)}.line.selected{outline:3px solid var(--white);outline-offset:3px}.line.yellow{background:#fccc0a;color:#111}.line.green{background:#6cbe45;color:#111}.line.blue{background:#0039a6}.line.orange{background:#ff6319}.line.red{background:#ee352e}.line.purple{background:#b933ad}.line.gray{background:#a7a9ac;color:#111}.line.brown{background:#996633}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px}.tile b{font-size:13px}.tile p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.4}
 .alert-card{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--yellow);border-radius:12px;padding:13px;margin:8px 0}.alert-card strong{font-size:13px}.alert-card p{font-size:12px;line-height:1.45;color:var(--muted);margin:7px 0 0;white-space:pre-wrap}.alert-routes{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}.alert-routes span{font-size:10px;background:var(--panel2);border:1px solid var(--line);padding:3px 7px;border-radius:20px;color:var(--white)}
 footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:var(--muted);font-size:11px;text-align:center}
@@ -36,16 +36,16 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:v
 <div id="arrival-results" aria-live="polite"><div class="panel empty">Loading arrivals…</div></div>
 </section>
 <section id="alerts-section"><div class="section-head"><h2>Service alerts</h2><span id="alerts-updated">Live MTA updates</span></div><div id="alerts-results"><div class="panel empty">Loading service alerts…</div></div></section>
-<div class="section-head"><h2>Subway lines</h2><span>New York City</span></div>
+<div class="section-head"><h2>Subway lines</h2><span>Tap a route to filter alerts</span></div>
 <div class="panel"><div class="lines">
-<span class="line red">1</span><span class="line red">2</span><span class="line red">3</span><span class="line green">4</span><span class="line green">5</span><span class="line green">6</span><span class="line purple">7</span><span class="line blue">A</span><span class="line blue">C</span><span class="line blue">E</span><span class="line orange">B</span><span class="line orange">D</span><span class="line orange">F</span><span class="line orange">M</span><span class="line brown">J</span><span class="line brown">Z</span><span class="line gray">L</span><span class="line yellow">N</span><span class="line yellow">Q</span><span class="line yellow">R</span><span class="line yellow">W</span><span class="line green">G</span><span class="line gray">S</span>
-</div></div>
+<button type="button" class="line red" data-route="1" aria-label="Filter alerts for route 1">1</button><button type="button" class="line red" data-route="2" aria-label="Filter alerts for route 2">2</button><button type="button" class="line red" data-route="3" aria-label="Filter alerts for route 3">3</button><button type="button" class="line green" data-route="4" aria-label="Filter alerts for route 4">4</button><button type="button" class="line green" data-route="5" aria-label="Filter alerts for route 5">5</button><button type="button" class="line green" data-route="6" aria-label="Filter alerts for route 6">6</button><button type="button" class="line purple" data-route="7" aria-label="Filter alerts for route 7">7</button><button type="button" class="line blue" data-route="A" aria-label="Filter alerts for route A">A</button><button type="button" class="line blue" data-route="C" aria-label="Filter alerts for route C">C</button><button type="button" class="line blue" data-route="E" aria-label="Filter alerts for route E">E</button><button type="button" class="line orange" data-route="B" aria-label="Filter alerts for route B">B</button><button type="button" class="line orange" data-route="D" aria-label="Filter alerts for route D">D</button><button type="button" class="line orange" data-route="F" aria-label="Filter alerts for route F">F</button><button type="button" class="line orange" data-route="M" aria-label="Filter alerts for route M">M</button><button type="button" class="line brown" data-route="J" aria-label="Filter alerts for route J">J</button><button type="button" class="line brown" data-route="Z" aria-label="Filter alerts for route Z">Z</button><button type="button" class="line gray" data-route="L" aria-label="Filter alerts for route L">L</button><button type="button" class="line yellow" data-route="N" aria-label="Filter alerts for route N">N</button><button type="button" class="line yellow" data-route="Q" aria-label="Filter alerts for route Q">Q</button><button type="button" class="line yellow" data-route="R" aria-label="Filter alerts for route R">R</button><button type="button" class="line yellow" data-route="W" aria-label="Filter alerts for route W">W</button><button type="button" class="line green" data-route="G" aria-label="Filter alerts for route G">G</button><button type="button" class="line gray" data-route="S" aria-label="Filter alerts for shuttle routes">S</button>
+</div><p class="help" style="margin:12px 0 0">Select a colored route to see alerts affecting that line. Tap it again to clear the filter.</p></div>
 <div class="section-head"><h2>Explore JF Transit Live</h2><span>More features coming</span></div>
 <div class="tiles"><div class="tile"><b>🚇 Live Subway</b><p>Station search and arrival predictions.</p></div><div class="tile"><b>⚠️ Service Alerts</b><p>Disruptions and planned work.</p></div><div class="tile"><b>🚆 Fleet Watch</b><p>Car assignments, sets and fleet notes.</p></div><div class="tile"><b>📡 Rare Sightings</b><p>Unusual trains and community reports.</p></div></div>
 <footer>JF TRANSIT LIVE · An independent transit project<br>Not affiliated with the MTA.</footer>
 </main>
 <script>
-let selectedStation=null,arrivalTimer=null;
+let selectedStation=null,arrivalTimer=null,allAlerts=[],selectedRoute=null;
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function checkApi(){try{const r=await fetch("/api/feeds");const d=await r.json();const n=(d.feeds||[]).filter(f=>f.status==="connected").length;$("api-status").textContent=n+" of 8 MTA feeds connected";}catch(e){$("api-status").textContent="MTA connection unavailable";}}
@@ -62,18 +62,27 @@ async function searchStations(q){
 }
 function routeClass(route){const r=String(route||"").toUpperCase();if("123".includes(r)&&r.length===1)return"red";if("456".includes(r)&&r.length===1)return"green";if(r==="7")return"purple";if("ACE".includes(r)&&r.length===1)return"blue";if("BDFM".includes(r)&&r.length===1)return"orange";if("JZ".includes(r)&&r.length===1)return"brown";if("NQRW".includes(r)&&r.length===1)return"yellow";if(r==="G")return"green";if(r==="L"||r==="S"||r==="SI")return"gray";return"";}
 function etaLabel(min){return min<=0?"Due":min+" min";}
+function renderAlerts(){
+  const shown=selectedRoute?allAlerts.filter(a=>(a.routes||[]).includes(selectedRoute)):allAlerts;
+  $("alerts-updated").textContent=selectedRoute?"Filtered: "+selectedRoute+" train":"All subway routes";
+  if(!shown.length){
+    $("alerts-results").innerHTML='<div class="panel empty">'+(selectedRoute?'No active MTA alerts specifically list the '+esc(selectedRoute)+' train right now.':'No active subway alerts reported by the MTA.')+'</div>';
+    return;
+  }
+  $("alerts-results").innerHTML=shown.map(a=>{
+    const routes=[...new Set(a.routes||[])];
+    const title=a.header||"Subway service alert";
+    const desc=a.description||"Check the MTA for more details.";
+    return '<article class="alert-card"><strong>'+esc(title)+'</strong><p>'+esc(desc)+'</p>'+(routes.length?'<div class="alert-routes">'+routes.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':"")+'</article>';
+  }).join("");
+}
 async function loadAlerts(){
   try{
     const r=await fetch("/api/alerts");const d=await r.json();
     if(!r.ok||d.status!=="connected")throw new Error(d.message||"Service alerts unavailable.");
+    allAlerts=d.alerts||[];
     $("alerts-updated").textContent="Updated "+new Date(d.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
-    if(!d.alerts.length){$("alerts-results").innerHTML='<div class="panel empty">No active subway alerts reported by the MTA.</div>';return;}
-    $("alerts-results").innerHTML=d.alerts.map(a=>{
-      const routes=[...new Set(a.routes||[])];
-      const title=a.header||"Subway service alert";
-      const desc=a.description||"Check the MTA for more details.";
-      return '<article class="alert-card"><strong>'+esc(title)+'</strong><p>'+esc(desc)+'</p>'+(routes.length?'<div class="alert-routes">'+routes.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':"")+'</article>';
-    }).join("");
+    renderAlerts();
   }catch(e){
     $("alerts-updated").textContent="Unable to refresh";
     $("alerts-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';
@@ -97,5 +106,12 @@ function showArrivals(station){
 }
 $("search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("station-search").value.trim();if(q.length>=2)searchStations(q);});
 $("back-button").addEventListener("click",()=>{selectedStation=null;$("arrival-section").hidden=true;if(arrivalTimer)clearInterval(arrivalTimer);});
+document.querySelectorAll(".line[data-route]").forEach(button=>button.addEventListener("click",()=>{
+  const route=button.dataset.route;
+  selectedRoute=selectedRoute===route?null:route;
+  document.querySelectorAll(".line[data-route]").forEach(b=>b.classList.toggle("selected",b.dataset.route===selectedRoute));
+  renderAlerts();
+  $("alerts-section").scrollIntoView({behavior:"smooth",block:"start"});
+}));
 checkApi();setInterval(checkApi,30000);loadAlerts();setInterval(loadAlerts,60000);
 </script></body></html>
