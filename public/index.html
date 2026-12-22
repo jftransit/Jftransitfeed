@@ -96,7 +96,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 @media(max-width:390px){.booth-stats{gap:5px}.booth-stats>div{padding:7px 4px}.booth-stats strong{font-size:14px}.booth-lower{grid-template-columns:1fr}.booth-window{height:100px}.booth-ticket-options{grid-template-columns:1fr 1fr}}
 
 .booth-scene.expanded .booth-window{max-width:100%;height:132px}.booth-scene.expanded .booth-agent-avatar{font-size:54px}.booth-scene.expanded{padding-left:16px;padding-right:16px}
-</style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script></head>
+.booth-customer-avatar{position:absolute;z-index:2;left:50%;top:8px;transform:translate(-50%,-16px) scale(.6);opacity:0;font-size:42px;transition:all .25s ease}.booth-customer-avatar.arrived{opacity:1;transform:translate(-50%,0) scale(1)}.booth-floor{height:94px;position:relative;margin-top:8px;border:1px solid #555d68;border-radius:8px;background:repeating-linear-gradient(90deg,#292d34 0 34px,#303640 35px 36px);overflow:hidden}.booth-player{position:absolute;left:50%;top:23px;transform:translateX(-50%);font-size:32px;transition:left .12s ease,top .12s ease}.booth-floor-label{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:8px;color:#aeb6c1}.booth-movement{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px}.booth-movement>div{display:grid;gap:4px}.booth-movement button{width:40px;height:34px;border:1px solid #68717e;border-radius:7px;background:#252c35;color:#fff;font-weight:900;touch-action:manipulation}.booth-order-review{margin-top:12px;padding:11px;border:1px solid #d6b000;border-radius:9px;background:#272719}.booth-order-review strong{font-size:12px}.booth-order-review p{font-size:11px}.booth-order-review button{border:0;border-radius:6px;padding:9px 12px;margin-right:6px;font-weight:900;background:#f5c400;color:#111}.booth-order-review button+button{background:#3b424d;color:#fff}</style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script></head>
 <body>
 <header><a class="brand-link" href="/" aria-label="JF Transit Live home"><div class="brand"><div class="mark">JF</div><div><strong>JF TRANSIT LIVE</strong><small>NYC • RAIL • TRANSIT</small></div></div></a><div class="header-actions"><button class="header-link" id="bus-nav" type="button">BUS ROUTES ↗</button></div></header>
 <main>
@@ -165,8 +165,8 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
   <div class="booth-stats"><div><small>CASH</small><strong id="booth-cash">$100</strong></div><div><small>REPUTATION</small><strong id="booth-rep">100%</strong></div><div><small>SERVED</small><strong id="booth-served">0</strong></div><div><small>GOAL</small><strong id="booth-goal">5</strong></div></div>
   <div class="booth-scene" id="booth-scene">
     <div class="booth-sign">STATION SERVICE · TICKETS &amp; FARES</div>
-    <div class="booth-window"><div class="booth-agent-avatar" id="booth-agent-avatar">🧑‍💼</div><div class="booth-window-glass"></div><div class="booth-counter"><span>METROCARD</span><span>OMNY</span><span>FARE INFO</span></div></div>
-    <div class="booth-scene-foot"><span id="booth-staff-label">YOU · TICKET AGENT</span><span id="booth-booth-size">STANDARD BOOTH</span></div>
+    <div class="booth-window"><div class="booth-customer-avatar" id="booth-customer-avatar"> </div><div class="booth-agent-avatar" id="booth-agent-avatar">🧑‍💼</div><div class="booth-window-glass"></div><div class="booth-counter"><span>JFCARDS</span><span>FARE CARDS</span><span>JF TRANSIT</span></div></div>
+    <div class="booth-scene-foot"><span id="booth-staff-label">YOU · TICKET AGENT</span><span id="booth-booth-size">STANDARD BOOTH</span></div><div class="booth-floor"><span class="booth-player" id="booth-player">🧑‍💼</span><span class="booth-floor-label">BOOTH FLOOR · MOVE WITH ARROWS / WASD</span></div><div class="booth-movement"><button type="button" data-booth-move="left">◀</button><div><button type="button" data-booth-move="up">▲</button><button type="button" data-booth-move="down">▼</button></div><button type="button" data-booth-move="right">▶</button></div>
   </div>
   <div class="booth-customer-panel">
     <div class="booth-customer-top"><div><small>CUSTOMER AT WINDOW</small><strong id="booth-customer-name">Waiting for customer…</strong></div><div class="booth-patience"><span>PATIENCE</span><b id="booth-patience">—</b></div></div>
@@ -602,25 +602,25 @@ renderMyRoutePicker();loadMyRouteStations();loadAlerts();setInterval(loadAlerts,
 
 /* Booth Manager game state and gameplay */
 const boothItems=[
- {id:"single",name:"Single-Ride MetroCard",price:3.50,cost:1.25,stock:8,unlock:1,desc:"One ride fare card"},
- {id:"weekly",name:"7-Day Unlimited",price:34,cost:17,stock:4,unlock:1,desc:"Unlimited rides for seven days"},
- {id:"monthly",name:"30-Day Unlimited",price:132,cost:68,stock:0,unlock:2,desc:"Unlimited rides for thirty days"},
- {id:"reduced",name:"Reduced-Fare Card",price:1.75,cost:.8,stock:0,unlock:3,desc:"Discounted fare product"},
- {id:"omny",name:"OMNY Card",price:5,cost:2.5,stock:0,unlock:4,desc:"Contactless fare card"}
+ {id:"single",name:"JFCARDS Single Ride",price:3.50,cost:1.25,stock:8,unlock:1,desc:"One ride fare card"},
+ {id:"weekly",name:"JFCARDS 7-Day Unlimited",price:34,cost:17,stock:4,unlock:1,desc:"Unlimited rides for seven days"},
+ {id:"monthly",name:"JFCARDS 30-Day Unlimited",price:132,cost:68,stock:0,unlock:2,desc:"Unlimited rides for thirty days"},
+ {id:"reduced",name:"JFCARDS Reduced Fare",price:1.75,cost:.8,stock:0,unlock:3,desc:"Discounted fare product"},
+ {id:"omny",name:"JFCARDS Contactless",price:5,cost:2.5,stock:0,unlock:4,desc:"Contactless fare card"}
 ];
 const boothCustomers=[
- {name:"Alex",item:"single",ask:"Can I get a single-ride MetroCard, please?"},
- {name:"Maria",item:"weekly",ask:"I need a 7-Day Unlimited card."},
- {name:"Chris",item:"single",ask:"Just one ride, please. A single-ride card."},
- {name:"Taylor",item:"weekly",ask:"Can I buy a weekly unlimited card?"},
- {name:"Jordan",item:"single",ask:"One regular ride card, please."},
- {name:"Sam",item:"monthly",ask:"I commute every day. Do you have a 30-Day Unlimited?"},
- {name:"Casey",item:"monthly",ask:"I need a 30-Day Unlimited card."},
- {name:"Drew",item:"monthly",ask:"Can I get the monthly unlimited pass?"},
- {name:"Riley",item:"reduced",ask:"I need a reduced-fare card, please."},
- {name:"Jamie",item:"reduced",ask:"Do you have a reduced-fare MetroCard?"},
- {name:"Morgan",item:"omny",ask:"Do you sell OMNY cards here?"},
- {name:"Avery",item:"omny",ask:"I'd like to buy an OMNY card."}
+ {name:"Alex",item:"single",ask:"Can I get a single-ride JFCARDS Single Ride, please?"},
+ {name:"Maria",item:"weekly",ask:"I need a JFCARDS 7-Day Unlimited card."},
+ {name:"Chris",item:"single",ask:"Just one ride, please. A JFCARDS Single Ride."},
+ {name:"Taylor",item:"weekly",ask:"Can I buy a JFCARDS 7-Day Unlimited?"},
+ {name:"Jordan",item:"single",ask:"One JFCARDS Single Ride, please."},
+ {name:"Sam",item:"monthly",ask:"I commute every day. Do you have a JFCARDS 30-Day Unlimited?"},
+ {name:"Casey",item:"monthly",ask:"I need a JFCARDS 30-Day Unlimited."},
+ {name:"Drew",item:"monthly",ask:"Can I get the JFCARDS 30-Day Unlimited?"},
+ {name:"Riley",item:"reduced",ask:"I need a JFCARDS Reduced Fare, please."},
+ {name:"Jamie",item:"reduced",ask:"Do you have a JFCARDS Reduced Fare?"},
+ {name:"Morgan",item:"omny",ask:"Do you sell JFCARDS Contactless?"},
+ {name:"Avery",item:"omny",ask:"I'd like to buy JFCARDS Contactless."}
 ];
 let boothLevel=1,boothCash=100,boothRep=100,boothServed=0,boothShiftServed=0,boothCustomer=null,boothPatience=100,boothTimer=null,boothBusy=false,boothStaff=0,boothWatchers=0,boothExpansion=0,boothTab="orders",boothCustomerIndex=0;
 const boothGoals=[5,8,10,12,15,18];
@@ -656,11 +656,26 @@ function boothRenderComputer(){
   content.querySelectorAll("[data-booth-hire]").forEach(button=>button.addEventListener("click",()=>boothHire(button.dataset.boothHire)));
  }
 }
+let boothPendingOrder=null;
 function boothOrder(id,qty){
  const item=boothItem(id);if(!item||!boothUnlocked(item))return;
  const cost=item.cost*qty;if(boothCash<cost){boothFeedback("Not enough cash for that order. Serve more customers first.");return;}
- boothCash-=cost;item.stock+=qty;boothRenderStats();boothRenderComputer();boothFeedback("Order received: "+qty+" "+item.name+" added to inventory.");
+ boothPendingOrder={id,qty,cost};
+ const content=$("booth-computer-content");content.querySelector(".booth-order-review")?.remove();
+ content.insertAdjacentHTML("beforeend", `<div class="booth-order-review"><strong>Confirm your order</strong><p>${qty} × ${item.name} · Total ${cost.toFixed(2)}</p><button type="button" id="booth-confirm-order">CONFIRM ORDER</button><button type="button" id="booth-cancel-order">CANCEL</button></div>`);
+ $("booth-confirm-order").addEventListener("click",boothConfirmOrder);$("booth-cancel-order").addEventListener("click",boothCancelOrder);
+ boothFeedback("Review the quantity and total, then confirm your purchase.");
 }
+function boothConfirmOrder(){
+ if(!boothPendingOrder)return;const order=boothPendingOrder,item=boothItem(order.id);
+ if(!item||boothCash<order.cost){boothFeedback("Not enough cash. Order was not placed.");return;}
+ boothCash-=order.cost;item.stock+=order.qty;boothPendingOrder=null;let boothPlayerX=50,boothPlayerY=23;
+function boothMove(direction){const step=7;if(direction==="left")boothPlayerX=Math.max(5,boothPlayerX-step);if(direction==="right")boothPlayerX=Math.min(95,boothPlayerX+step);if(direction==="up")boothPlayerY=Math.max(3,boothPlayerY-step);if(direction==="down")boothPlayerY=Math.min(50,boothPlayerY+step);const player=$("booth-player");player.style.left=boothPlayerX+"%";player.style.top=boothPlayerY+"px";}
+document.querySelectorAll("[data-booth-move]").forEach(button=>button.addEventListener("click",()=>boothMove(button.dataset.boothMove)));
+document.addEventListener("keydown",event=>{if($("booth-game").hidden||$("booth-computer").contains(event.target)||/INPUT|TEXTAREA/.test(event.target.tagName))return;const key=event.key.toLowerCase(),moves={arrowleft:"left",a:"left",arrowright:"right",d:"right",arrowup:"up",w:"up",arrowdown:"down",s:"down"};if(moves[key]){event.preventDefault();boothMove(moves[key]);}});
+boothRenderStats();boothRenderComputer();boothFeedback("Order confirmed! "+order.qty+" "+item.name+" added to inventory.");
+}
+function boothCancelOrder(){boothPendingOrder=null;$("booth-computer-content").querySelector(".booth-order-review")?.remove();boothFeedback("Order cancelled. No money was taken.");}
 function boothBuyUpgrade(id){
  const data=id==="expand1"?{cost:150,expansion:1}:{cost:350,expansion:2};
  if(boothCash<data.cost||boothExpansion>=data.expansion)return;
@@ -672,15 +687,20 @@ function boothHire(id){
 }
 function boothOpenCustomer(){
  if(boothBusy)return;
- clearInterval(boothTimer);boothBusy=true;
- const c=boothCustomers[boothCustomerIndex%boothCustomers.length];boothCustomerIndex++;
+ clearInterval(boothTimer);
+ const available=boothItems.filter(item=>boothUnlocked(item)&&item.stock>0);
+ if(!available.length){boothFeedback("You are out of cards. Open the booth computer and order more JFCARDS.");return;}
+ boothBusy=true;
+ const possible=boothCustomers.filter(c=>available.some(item=>item.id===c.item));
+ const c=possible[boothCustomerIndex%possible.length];boothCustomerIndex++;
  boothCustomer={...c};boothPatience=100;
  $("booth-customer-name").textContent=c.name;$("booth-request").textContent="“"+c.ask+"”";
- $("booth-ticket-options").innerHTML=boothItems.filter(item=>boothUnlocked(item)).map(item=>'<button type="button" data-booth-sell="'+item.id+'">'+item.name+' · $'+item.price.toFixed(2)+'</button>').join("");
+ $("booth-ticket-options").innerHTML=available.map(item=>`<button type="button" data-booth-sell="${item.id}">${item.name} · ${item.price.toFixed(2)} <small>(${item.stock} in stock)</small></button>`).join("");
+ $("booth-customer-avatar").textContent=["🧍","👩","👨","🧑"][boothCustomerIndex%4];$("booth-customer-avatar").classList.add("arrived");
  $("booth-ticket-options").querySelectorAll("[data-booth-sell]").forEach(button=>button.addEventListener("click",()=>boothSell(button.dataset.boothSell)));
  $("booth-next-customer").disabled=true;$("booth-next-customer").textContent="Serving customer…";
- boothFeedback("Select the fare product the customer requested.");
- boothTimer=setInterval(()=>{boothPatience=Math.max(0,boothPatience-(boothStaff?4:5));$("booth-patience").textContent=boothPatience+"%";if(boothPatience<=0){clearInterval(boothTimer);boothBusy=false;boothRep=Math.max(0,boothRep-4);$("booth-request").textContent="The customer got tired of waiting and left."; $("booth-ticket-options").innerHTML="";$("booth-next-customer").disabled=false;$("booth-next-customer").textContent="Next Customer";boothFeedback("Customer left. Keep the line moving to protect your reputation.");boothRenderStats();}},900);
+ boothFeedback("Select the JFCARDS product the customer requested.");
+ boothTimer=setInterval(()=>{boothPatience=Math.max(0,boothPatience-(boothStaff?4:5));$("booth-patience").textContent=boothPatience+"%";if(boothPatience<=0){clearInterval(boothTimer);boothBusy=false;boothRep=Math.max(0,boothRep-4);$("booth-request").textContent="The customer got tired of waiting and left.";$("booth-ticket-options").innerHTML="";$("booth-customer-avatar").classList.remove("arrived");$("booth-next-customer").disabled=false;$("booth-next-customer").textContent="Next Customer";boothFeedback("Customer left. Keep the line moving to protect your reputation.");boothRenderStats();}},900);
  $("booth-patience").textContent=boothPatience+"%";
 }
 function boothSell(id){
@@ -691,7 +711,7 @@ function boothSell(id){
  clearInterval(boothTimer);boothBusy=false;item.stock--;boothCash+=item.price;boothServed++;boothShiftServed++;
  if(boothStaff)boothPatience=Math.min(100,boothPatience+10);
  $("booth-request").textContent="Sale complete · "+item.name+" sold.";
- $("booth-ticket-options").innerHTML="";$("booth-next-customer").disabled=false;$("booth-next-customer").textContent="Next Customer";
+ $("booth-ticket-options").innerHTML="";$("booth-customer-avatar").classList.remove("arrived");$("booth-next-customer").disabled=false;$("booth-next-customer").textContent="Next Customer";
  boothFeedback("Correct sale! +$"+item.price.toFixed(2)+". Keep an eye on your stock.");
  if(boothLevel>=4&&boothServed%4===0){if(boothWatchers){boothFeedback("Correct sale! Your fare watcher stopped a fare evader at the turnstiles. No loss to the booth.");}else{boothCash=Math.max(0,boothCash-12);boothRep=Math.max(0,boothRep-2);boothFeedback("A fare evader slipped through the turnstiles. The station lost $12. Hire a fare watcher from your computer.");}}
  boothRenderStats();
