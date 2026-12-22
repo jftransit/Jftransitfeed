@@ -72,7 +72,6 @@ let selectedStation=null,arrivalTimer=null,arrivalRequest=0,arrivalAbort=null,al
 const stationSearchCache=new Map();
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-async function checkApi(){try{const r=await fetch("/api/feeds");const d=await r.json();const n=(d.feeds||[]).filter(f=>f.status==="connected").length;$("api-status").textContent=n+" of 8 MTA feeds connected";}catch(e){$("api-status").textContent="MTA connection unavailable";}}
 async function searchStations(q){
   const request=++searchRequest;
   if(searchAbort)searchAbort.abort();
@@ -200,7 +199,7 @@ async function loadArrivals(){
     $("arrival-results").innerHTML=directionOrder.map(direction=>{
       const trains=d.arrivals.filter(a=>directionOf(a)===direction).slice(0,4);
       if(!trains.length)return "";
-      return '<section class="direction-group"><h3 class="direction-heading">'+direction+'</h3>'+trains.map(a=>'<div class="arrival"><div class="route '+routeClass(a.route)+'">'+esc(a.route||"?")+'</div><div class="arrival-info"><strong class="arrival-destination">'+esc(a.headsign||"Destination unavailable")+'</strong><small>'</small><span class="delay-status '+(a.delaySeconds==null?"unknown":a.delaySeconds>60?"delayed":"ontime")+'">'+(a.delaySeconds==null?"STATUS UNKNOWN":a.delaySeconds>60?"DELAY":"ON TIME")+'</span></div><div class="eta">'+etaLabel(a.minutes)+'<small>'+new Date(a.arrivalTime).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</small></div></div>').join("")+'</section>';
+      return '<section class="direction-group"><h3 class="direction-heading">'+direction+'</h3>'+trains.map(a=>'<div class="arrival"><div class="route '+routeClass(a.route)+'">'+esc(a.route||"?")+'</div><div class="arrival-info"><strong class="arrival-destination">'+esc(a.headsign||"Destination unavailable")+'</strong><span class="delay-status '+(a.delaySeconds==null?"unknown":a.delaySeconds>60?"delayed":"ontime")+'">'+(a.delaySeconds==null?"STATUS UNKNOWN":a.delaySeconds>60?"DELAY":"ON TIME")+'</span></div><div class="eta">'+etaLabel(a.minutes)+'<small>'+new Date(a.arrivalTime).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</small></div></div>').join("")+'</section>';
     }).join("");
   }catch(e){if(e.name==="AbortError"||request!==arrivalRequest)return;$("arrival-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
 }
@@ -342,5 +341,5 @@ async function initStationMap(){
   }catch(error){el.insertAdjacentHTML("afterend",'<p class="help">The station map could not load right now. Try refreshing the page.</p>');}
   setTimeout(()=>map.invalidateSize(),250);
 }
-renderMyRoutePicker();loadMyRouteStations();checkApi();setInterval(checkApi,30000);loadAlerts();setInterval(loadAlerts,60000);initStationMap();
+renderMyRoutePicker();loadMyRouteStations();loadAlerts();setInterval(loadAlerts,60000);initStationMap();
 </script></body></html>
