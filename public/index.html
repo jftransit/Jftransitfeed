@@ -35,6 +35,14 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:v
 <div class="help" id="arrival-updated">Live predictions from MTA</div>
 <div id="arrival-results" aria-live="polite"><div class="panel empty">Loading arrivals…</div></div>
 </section>
+<section id="my-routes-section">
+<div class="section-head"><h2>My Routes &amp; Arrivals</h2><span>Choose your regular lines</span></div>
+<div class="panel">
+<p class="help" style="margin:0 0 12px">Tap the subway lines you use. Your choices are saved on this device.</p>
+<div class="lines" id="my-route-picker"></div>
+<div id="my-route-stations" style="margin-top:14px"><div class="empty">Choose a route above to see its stations.</div></div>
+</div>
+</section>
 <section id="alerts-section"><div class="section-head"><button class="alerts-toggle" id="alerts-toggle" type="button" aria-expanded="false" aria-controls="alerts-results"><h2>Service alerts</h2><span class="chevron" aria-hidden="true">⌄</span></button><span id="alerts-updated">Tap to view alerts</span></div><div id="alerts-results" hidden><div class="panel empty">Loading service alerts…</div></div></section>
 <div class="section-head" id="subway-lines"><h2>Subway lines</h2><span>Tap a route to filter alerts</span></div>
 <div class="panel"><div class="lines">
@@ -146,6 +154,55 @@ async function loadArrivals(){
     $("arrival-results").innerHTML=d.arrivals.slice(0,5).map(a=>'<div class="arrival"><div class="route '+routeClass(a.route)+'">'+esc(a.route||"?")+'</div><div class="arrival-info"><strong>'+esc(a.headsign||"Direction unavailable")+'</strong><small>Estimated arrival · '+new Date(a.arrivalTime).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</small></div><div class="eta">'+etaLabel(a.minutes)+'<small>estimate</small></div></div>').join("");
   }catch(e){$("arrival-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
 }
+const MY_ROUTE_OPTIONS=[
+  ["1","red"],["2","red"],["3","red"],["4","green"],["5","green"],["6","green"],["7","purple"],
+  ["A","blue"],["C","blue"],["E","blue"],["B","orange"],["D","orange"],["F","orange"],["M","orange"],
+  ["J","brown"],["Z","brown"],["L","gray"],["N","yellow"],["Q","yellow"],["R","yellow"],["W","yellow"],
+  ["G","lime"],["SIR","blue"]
+];
+let myRoutes=[];
+let routeStations=[];
+try{myRoutes=JSON.parse(localStorage.getItem("jfTransitMyRoutes")||"[]").filter(route=>MY_ROUTE_OPTIONS.some(item=>item[0]===route));}catch(e){myRoutes=[];}
+function saveMyRoutes(){try{localStorage.setItem("jfTransitMyRoutes",JSON.stringify(myRoutes));}catch(e){}}
+function routeMatches(station,route){
+  return (station.routes||[]).some(value=>{
+    const v=String(value).toUpperCase();
+    if(route==="SIR")return v==="SI"||v==="SIR";
+    return displayRoute(v)===route;
+  });
+}
+function renderMyRoutePicker(){
+  $("my-route-picker").innerHTML=MY_ROUTE_OPTIONS.map(([route,color])=>
+    '<button type="button" class="line '+color+(route.length>1?' wide':'')+(myRoutes.includes(route)?' selected':'')+'" data-my-route="'+route+'" aria-pressed="'+myRoutes.includes(route)+'">'+route+'</button>'
+  ).join("");
+  $("my-route-picker").querySelectorAll("[data-my-route]").forEach(button=>button.addEventListener("click",()=>{
+    const route=button.dataset.myRoute;
+    myRoutes=myRoutes.includes(route)?myRoutes.filter(item=>item!==route):[...myRoutes,route];
+    saveMyRoutes();renderMyRoutePicker();renderMyRouteStations();
+  }));
+}
+function renderMyRouteStations(){
+  const target=$("my-route-stations");
+  if(!myRoutes.length){target.innerHTML='<div class="empty">Choose a route above to see its stations.</div>';return;}
+  const route=myRoutes[myRoutes.length-1];
+  const matches=routeStations.filter(station=>routeMatches(station,route)).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!matches.length){target.innerHTML='<div class="empty">No stations found for '+esc(route)+'. Try refreshing the page.</div>';return;}
+  target.innerHTML='<div class="help" style="margin:0 0 8px">Stations on '+esc(route)+' · Tap a station for arrivals</div>'+matches.map((station,index)=>
+    '<button class="result" type="button" data-my-station="'+index+'"><span><strong>'+esc(station.name)+'</strong><small>'+esc((station.routes||[]).map(displayRoute).join(" · "))+'</small></span><span class="arrow">›</span></button>'
+  ).join("");
+  target.querySelectorAll("[data-my-station]").forEach(button=>button.addEventListener("click",()=>{
+    const station=matches[Number(button.dataset.myStation)];
+    showArrivals(station);
+    $("arrival-section").scrollIntoView({behavior:"smooth",block:"start"});
+  }));
+}
+async function loadMyRouteStations(){
+  try{
+    const response=await fetch("/api/stations?all=true");const data=await response.json();
+    if(!response.ok||data.status!=="ok")throw new Error("Station directory unavailable");
+    routeStations=data.stations||[];renderMyRoutePicker();renderMyRouteStations();
+  }catch(error){$("my-route-stations").innerHTML='<div class="empty">Could not load route stations. Refresh and try again.</div>';}
+}
 function showArrivals(station){
   selectedStation=station;$("station-title").textContent=station.name;$("arrival-section").hidden=false;
   $("arrival-results").innerHTML='<div class="panel empty">Loading live predictions…</div>';
@@ -183,5 +240,5 @@ async function initStationMap(){
   }catch(error){el.insertAdjacentHTML("afterend",'<p class="help">The station map could not load right now. Try refreshing the page.</p>');}
   setTimeout(()=>map.invalidateSize(),250);
 }
-checkApi();setInterval(checkApi,30000);loadAlerts();setInterval(loadAlerts,60000);initStationMap();
+renderMyRoutePicker();loadMyRouteStations();checkApi();setInterval(checkApi,30000);loadAlerts();setInterval(loadAlerts,60000);initStationMap();
 </script></body></html>
