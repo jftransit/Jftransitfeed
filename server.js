@@ -35,6 +35,7 @@ let stationSearchIndex = null;
 let stationLoadingPromise = null;
 let tripHeadsignIndex = new Map();
 let tripTerminalIndex = new Map();
+let tripStopSequenceIndex = new Map();
 let stopNameIndex = new Map();
 const stationSearchCache = new Map();
 
@@ -92,6 +93,7 @@ async function loadStationsInternal() {
       const parentByStop = new Map();
       rows.forEach(stop => parentByStop.set(stop.stop_id, stop.parent_station || stop.stop_id));
       const lastStopByTrip = new Map();
+      const scheduledStopsByTrip = new Map();
       timeRows.forEach(t => {
         const routeId = routeByTrip.get(t.trip_id);
         const routeName = routeNames.get(routeId);
@@ -101,6 +103,8 @@ async function loadStationsInternal() {
         const parentId = parentByStop.get(t.stop_id) || t.stop_id;
         const order = Number(t.stop_sequence);
         if (Number.isFinite(order)) {
+          if (!scheduledStopsByTrip.has(t.trip_id)) scheduledStopsByTrip.set(t.trip_id, []);
+          scheduledStopsByTrip.get(t.trip_id).push({ sequence: order, name: stopNames.get(parentId) || stopNames.get(t.stop_id) || null });
           const previousTerminal = lastStopByTrip.get(t.trip_id);
           if (!previousTerminal || order > previousTerminal.sequence) {
             lastStopByTrip.set(t.trip_id, { stopId: t.stop_id, sequence: order });
@@ -119,6 +123,8 @@ async function loadStationsInternal() {
         if (terminalName) tripTerminals.set(tripId, terminalName);
       });
       tripTerminalIndex = tripTerminals;
+      scheduledStopsByTrip.forEach(stops => stops.sort((a, b) => a.sequence - b.sequence));
+      tripStopSequenceIndex = scheduledStopsByTrip;
       rows.forEach(stop => {
         if (!stopRoutes.has(stop.stop_id)) return;
         const parentId = stop.parent_station || stop.stop_id;
@@ -220,9 +226,12 @@ async function getLiveData(routes = null) {
             const currentSequence = Number(stop.stopSequence || 0);
             const nextUpdate = updates.find(item => Number(item.stopSequence || 0) > currentSequence);
             const nextStopId = nextUpdate && nextUpdate.stopId || null;
-            const nextStopName = nextStopId
+            const realtimeNextStopName = nextStopId
               ? (stopNameIndex.get(nextStopId) || stopNameIndex.get(nextStopId.replace(/[NS]$/, "")) || null)
               : null;
+            const scheduledStops = tripStopSequenceIndex.get(scheduledTripId) || tripStopSequenceIndex.get(tripId) || [];
+            const scheduledNextStop = scheduledStops.find(item => item.sequence > currentSequence && item.name);
+            const nextStopName = realtimeNextStopName || (scheduledNextStop && scheduledNextStop.name) || null;
             trips.push({
               route,
               tripId,
