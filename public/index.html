@@ -766,7 +766,7 @@ function boothCompleteLevel(){
  $("booth-request").textContent="New level unlocked. Start serving your next shift!";
 }
 $("booth-next-customer").addEventListener("click",()=>{if(boothShiftServed>=boothGoals[Math.min(boothLevel-1,boothGoals.length-1)]){boothCompleteLevel();return;}boothOpenCustomer();});
-$("booth-computer-open").addEventListener("click",()=>{$("booth-computer").hidden=false;boothRenderComputer();$("booth-computer").scrollIntoView({behavior:"smooth",block:"nearest"});});
+$("booth-computer-open").addEventListener("click",()=>{boothPlayerX=180;boothPlayerY=145;boothRenderPlayer();$("booth-computer").hidden=false;boothRenderComputer();$("booth-computer").scrollIntoView({behavior:"smooth",block:"nearest"});});
 $("booth-computer-close").addEventListener("click",()=>{$("booth-computer").hidden=true;});
 document.querySelectorAll("[data-booth-tab]").forEach(button=>button.addEventListener("click",()=>{boothTab=button.dataset.boothTab;boothRenderComputer();}));
 
