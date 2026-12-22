@@ -1,5 +1,7 @@
 const express = require("express");
 const path = require("path");
+const AdmZip = require("adm-zip");
+const { parse } = require("csv-parse/sync");
 const GtfsRealtimeBindings = require("gtfs-realtime-bindings");
 
 const app = express();
@@ -18,9 +20,11 @@ const FEEDS = [
   { name: "Staten Island Railway", url: "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fgtfs-si" }
 ];
 const ALERTS_URL = "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts";
+const STATIC_GTFS_URL = "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip";
 const CACHE_MS = 15000;
 let liveCache = { at: 0, data: null };
 let alertCache = { at: 0, data: null };
+let stationCache = { at: 0, stations: null, error: null };
 
 function decodeFeed(buffer) {
   return GtfsRealtimeBindings.transit_realtime.FeedMessage.decode(buffer);
@@ -39,7 +43,42 @@ function epochToIso(value) {
   const n = Number(value);
   return n > 0 ? new Date(n * 1000).toISOString() : null;
 }
-
+async function loadStations() {
+  if (stationCache.stations) return stationCache.stations;
+  if (stationCache.error && Date.now() - stationCache.at < 60000) throw new Error(stationCache.error);
+  try {
+    const response = await fetch(STATIC_GTFS_URL, { signal: AbortSignal.timeout(30000) });
+    if (!response.ok) throw new Error("MTA static schedule returned HTTP " + response.status);
+    const zip = new AdmZip(Buffer.from(await response.arrayBuffer()));
+    const entry = zip.getEntry("stops.txt");
+    if (!entry) throw new Error("The MTA schedule archive did not contain stops.txt");
+    const rows = parse(entry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
+    const byId = new Map(rows.map(r => [r.stop_id, r]));
+    const parents = rows.filter(r => r.location_type === "1");
+    const stations = parents.map(parent => {
+      const children = rows.filter(r => r.parent_station === parent.stop_id);
+      return {
+        id: parent.stop_id,
+        name: parent.stop_name,
+        borough: parent.stop_desc || "",
+        latitude: Number(parent.stop_lat),
+        longitude: Number(parent.stop_lon),
+        stopIds: [parent.stop_id, ...children.map(c => c.stop_id)]
+      };
+    });
+    // Some schedule versions omit parent station records; keep standalone stops searchable too.
+    if (!stations.length) {
+      for (const row of rows.filter(r => !r.parent_station && r.location_type !== "2" && r.stop_name)) {
+        stations.push({ id: row.stop_id, name: row.stop_name, borough: "", latitude: Number(row.stop_lat), longitude: Number(row.stop_lon), stopIds: [row.stop_id] });
+      }
+    }
+    stationCache = { at: Date.now(), stations, error: null };
+    return stations;
+  } catch (error) {
+    stationCache = { at: Date.now(), stations: null, error: error.message };
+    throw error;
+  }
+}
 async function getLiveData() {
   if (liveCache.data && Date.now() - liveCache.at < CACHE_MS) return liveCache.data;
   const results = await Promise.all(FEEDS.map(async feed => {
@@ -90,15 +129,13 @@ async function getLiveData() {
   const data = {
     status: connectedFeeds ? "connected" : "error",
     message: connectedFeeds + " of " + FEEDS.length + " MTA subway feeds responded.",
-    vehicles,
-    trips,
+    vehicles, trips,
     feeds: results.map(({ name, status, error, feedTimestamp }) => ({ name, status, ...(error ? { error } : {}), ...(feedTimestamp ? { feedTimestamp } : {}) })),
     updatedAt: new Date().toISOString()
   };
   liveCache = { at: Date.now(), data };
   return data;
 }
-
 async function getAlerts() {
   if (alertCache.data && Date.now() - alertCache.at < CACHE_MS) return alertCache.data;
   try {
@@ -134,6 +171,35 @@ app.get("/api/alerts", async (_req, res) => res.json(await getAlerts()));
 app.get("/api/feeds", async (_req, res) => {
   const data = await getLiveData();
   res.json({ service: "JF Transit Live", feeds: data.feeds, updatedAt: data.updatedAt });
+});
+app.get("/api/stations", async (req, res) => {
+  try {
+    const all = await loadStations();
+    const q = String(req.query.q || "").trim().toLowerCase();
+    if (q.length < 2) return res.json({ status: "ok", count: all.length, stations: [] });
+    const matches = all.filter(s => s.name.toLowerCase().includes(q)).slice(0, 30);
+    res.json({ status: "ok", count: matches.length, totalStations: all.length, stations: matches.map(({ id, name, latitude, longitude, stopIds }) => ({ id, name, latitude, longitude, stopIds })) });
+  } catch (error) {
+    res.status(502).json({ status: "error", message: "Station list could not be loaded: " + error.message, stations: [] });
+  }
+});
+app.get("/api/stations/:id/arrivals", async (req, res) => {
+  try {
+    const stations = await loadStations();
+    const station = stations.find(s => s.id === req.params.id);
+    if (!station) return res.status(404).json({ status: "error", message: "Station not found.", arrivals: [] });
+    const live = await getLiveData();
+    const ids = new Set(station.stopIds);
+    const now = Date.now();
+    const arrivals = live.trips
+      .filter(t => ids.has(t.stopId) && t.arrivalTime && new Date(t.arrivalTime).getTime() >= now - 60000)
+      .map(t => ({ route: t.route, arrivalTime: t.arrivalTime, minutes: Math.max(0, Math.round((new Date(t.arrivalTime).getTime() - now) / 60000)), stopId: t.stopId, tripId: t.tripId, delaySeconds: t.delaySeconds }))
+      .sort((a, b) => new Date(a.arrivalTime) - new Date(b.arrivalTime))
+      .slice(0, 30);
+    res.json({ status: "ok", station: { id: station.id, name: station.name }, arrivals, updatedAt: live.updatedAt, feedStatus: live.status });
+  } catch (error) {
+    res.status(502).json({ status: "error", message: error.message, arrivals: [] });
+  }
 });
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 app.listen(PORT, () => console.log("JF Transit Live listening on port " + PORT));
