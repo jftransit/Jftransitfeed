@@ -434,78 +434,93 @@ app.get("/api/stations/:id/arrivals", async (req, res) => {
   }
 });
 
-// MTA commuter rail realtime feeds and matching official static GTFS station directories.
+// PATH, NJ Transit and LIRR station directories and arrival sources.
 const COMMUTER_RAIL={
- mnr:{name:"Metro-North Railroad",staticUrl:"https://rrgtfsfeeds.s3.amazonaws.com/gtfsmnr.zip",realtimeUrl:"https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/mnr%2Fgtfs-mnr"},
- lirr:{name:"Long Island Rail Road",staticUrl:"https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip",realtimeUrl:"https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/lirr%2Fgtfs-lirr"}
+ path:{name:"PATH",staticUrl:"https://www.panynj.gov/content/dam/path/gtfs/PATH_GTFS.zip",realtimeUrl:"https://path.transitdata.nyc/gtfsrt",mode:"live"},
+ njt:{name:"NJ Transit Rail",staticUrl:"https://www.njtransit.com/rail_data.zip",mode:"schedule"},
+ lirr:{name:"Long Island Rail Road",staticUrl:"https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip",realtimeUrl:"https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/lirr%2Fgtfs-lirr",mode:"live"}
 };
-const commuterRailCache=new Map();
-const commuterRailLiveCache=new Map();
-const commuterRailLoadPromises=new Map();
+const commuterRailCache=new Map(),commuterRailLiveCache=new Map(),commuterRailLoadPromises=new Map();
+function gtfsLocalDateParts(date=new Date()){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(date);
+ return Object.fromEntries(parts.map(p=>[p.type,p.value]));
+}
+function gtfsServiceDate(dateParts){return dateParts.year+dateParts.month+dateParts.day;}
+function gtfsDateTime(serviceDate,gtfsTime){
+ const [hh,mm,ss="0"]=String(gtfsTime).split(":").map(Number);
+ const dayOffset=Math.floor(hh/24),hour=hh%24;
+ const d=new Date(Date.UTC(Number(serviceDate.slice(0,4)),Number(serviceDate.slice(4,6))-1,Number(serviceDate.slice(6,8))+dayOffset,hour,mm,ss));
+ const p=gtfsLocalDateParts(d),localDate=p.year+"-"+p.month+"-"+p.day;
+ const utc=d.getTime(),asLocal=Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day),Number(p.hour),Number(p.minute),Number(p.second));
+ const offsetMinutes=Math.round((asLocal-utc)/60000);
+ return new Date(utc-offsetMinutes*60000).toISOString();
+}
+function gtfsServiceActive(serviceId,dateParts,calendar,exceptions){
+ const date=gtfsServiceDate(dateParts),exception=exceptions.get(serviceId+"|"+date);
+ if(exception===1)return true;if(exception===2)return false;
+ const row=calendar.get(serviceId);if(!row||date<row.start_date||date>row.end_date)return false;
+ const weekday={Mon:"monday",Tue:"tuesday",Wed:"wednesday",Thu:"thursday",Fri:"friday",Sat:"saturday",Sun:"sunday"}[dateParts.weekday];
+ return row[weekday]==="1";
+}
 async function loadCommuterRail(key){
- const config=COMMUTER_RAIL[key];if(!config)throw new Error("Unknown commuter railroad.");
+ const config=COMMUTER_RAIL[key];if(!config)throw new Error("Unknown transit system.");
  const cached=commuterRailCache.get(key);if(cached&&Date.now()-cached.at<6*60*60*1000)return cached.data;
  if(commuterRailLoadPromises.has(key))return commuterRailLoadPromises.get(key);
  const loading=(async()=>{
-  const response=await fetch(config.staticUrl,{signal:AbortSignal.timeout(45000)});
+  const response=await fetch(config.staticUrl,{signal:AbortSignal.timeout(60000)});
   if(!response.ok)throw new Error(config.name+" schedule returned HTTP "+response.status);
   const zip=new AdmZip(Buffer.from(await response.arrayBuffer()));
   const readCsv=name=>{const entry=zip.getEntry(name);if(!entry)throw new Error(config.name+" schedule is missing "+name);return parse(entry.getData().toString("utf8"),{columns:true,skip_empty_lines:true,relax_quotes:true});};
-  // Station search only needs stops and route labels. Avoid parsing the very
-  // large stop_times.txt file on every first search request.
   const stops=readCsv("stops.txt"),routes=readCsv("routes.txt"),trips=readCsv("trips.txt");
-  const routeNames=new Map(routes.map(r=>[r.route_id,r.route_short_name||r.route_long_name||r.route_id]));
-  const tripInfo=new Map(trips.map(t=>[t.trip_id,{route:routeNames.get(t.route_id)||t.route_id,headsign:t.trip_headsign||routeNames.get(t.route_id)||"Train"}]));
-  // MTA commuter GTFS feeds can mix parent stations with standalone
-  // station records. Include both so one parent record cannot hide the rest.
+  const routeInfo=new Map(routes.map(r=>[r.route_id,{name:r.route_short_name||r.route_long_name||r.route_id,color:r.route_color||"52677F",textColor:r.route_text_color||"FFFFFF"}]));
+  const tripInfo=new Map(trips.map(t=>[t.trip_id,{route:routeInfo.get(t.route_id)?.name||t.route_id,routeColor:routeInfo.get(t.route_id)?.color||"52677F",textColor:routeInfo.get(t.route_id)?.textColor||"FFFFFF",headsign:t.trip_headsign||routeInfo.get(t.route_id)?.name||"Train",serviceId:t.service_id,routeId:t.route_id}]));
+  const stopById=new Map(stops.map(s=>[s.stop_id,s])),childrenByParent=new Map();
+  for(const stop of stops){if(stop.parent_station){if(!childrenByParent.has(stop.parent_station))childrenByParent.set(stop.parent_station,[]);childrenByParent.get(stop.parent_station).push(stop);}}
   const parents=stops.filter(s=>String(s.location_type)==="1"&&s.stop_name);
   const standalone=stops.filter(s=>!s.parent_station&&String(s.location_type)!=="1"&&String(s.location_type)!=="2"&&s.stop_name);
-  const base=[...parents,...standalone];
-  const childrenByParent=new Map();
-  const stopById=new Map(stops.map(s=>[s.stop_id,s]));
-  for(const stop of stops){if(stop.parent_station){if(!childrenByParent.has(stop.parent_station))childrenByParent.set(stop.parent_station,[]);childrenByParent.get(stop.parent_station).push(stop);}}
-  // If a feed references a parent station that is missing from stops.txt,
-  // promote its child stop records so stations such as Harlem remain searchable.
-  const missingParents=[...childrenByParent.keys()].filter(id=>!stopById.has(id));
-  const orphanStops=missingParents.flatMap(id=>childrenByParent.get(id)||[]);
-  const seenStationIds=new Set();
-  const stations=[...base,...orphanStops].filter(s=>String(s.location_type)!=="2"&&s.stop_name).filter(s=>{
-   const id=s.parent_station&&!stopById.has(s.parent_station)?s.stop_id:s.stop_id;
-   if(seenStationIds.has(id))return false;seenStationIds.add(id);return true;
-  }).map(stop=>{
+  const bases=parents.length?[...parents,...standalone]:stops.filter(s=>!s.parent_station&&String(s.location_type)!=="2"&&s.stop_name);
+  const stations=bases.map(stop=>{
    const children=childrenByParent.get(stop.stop_id)||[];
-   const ids=[stop.stop_id,...children.map(s=>s.stop_id)];
-   return {id:stop.stop_id,name:stop.stop_name,latitude:Number(stop.stop_lat),longitude:Number(stop.stop_lon),stopIds:ids,routes:[]};
+   return {id:stop.stop_id,name:stop.stop_name,latitude:Number(stop.stop_lat),longitude:Number(stop.stop_lon),stopIds:[stop.stop_id,...children.map(s=>s.stop_id)],routes:[]};
   });
-  if(!stations.length)throw new Error(config.name+" station directory loaded but contained no searchable stations.");
-  const stopNames=new Map(stops.map(s=>[s.stop_id,s.stop_name]));
-  const data={stations,tripInfo,stopNames,loadedAt:new Date().toISOString()};
+  // Promote unparented platform records when a feed has incomplete parent links.
+  if(!stations.length)throw new Error(config.name+" station directory contains no searchable stations.");
+  const data={stations,routeInfo,tripInfo,stopById};
+  if(config.mode==="schedule"){
+   const stopTimes=readCsv("stop_times.txt");
+   const calendar=new Map((zip.getEntry("calendar.txt")?readCsv("calendar.txt"):[]).map(r=>[r.service_id,r]));
+   const exceptions=new Map((zip.getEntry("calendar_dates.txt")?readCsv("calendar_dates.txt"):[]).map(r=>[r.service_id+"|"+r.date,Number(r.exception_type)]));
+   const timesByStop=new Map();
+   for(const row of stopTimes){
+    if(!timesByStop.has(row.stop_id))timesByStop.set(row.stop_id,[]);
+    timesByStop.get(row.stop_id).push({tripId:row.trip_id,arrival:row.arrival_time||row.departure_time,departure:row.departure_time||row.arrival_time,sequence:Number(row.stop_sequence)||0});
+   }
+   data.timesByStop=timesByStop;data.calendar=calendar;data.exceptions=exceptions;
+  }
   commuterRailCache.set(key,{at:Date.now(),data});return data;
  })();
- commuterRailLoadPromises.set(key,loading);
- try{return await loading;}finally{commuterRailLoadPromises.delete(key);}
+ commuterRailLoadPromises.set(key,loading);try{return await loading;}finally{commuterRailLoadPromises.delete(key);}
 }
 async function getCommuterRailLive(key){
  const cached=commuterRailLiveCache.get(key);if(cached&&Date.now()-cached.at<12000)return cached.data;
  const config=COMMUTER_RAIL[key],directory=await loadCommuterRail(key);
- const decoded=await fetchFeed(config.realtimeUrl),now=Date.now(),arrivals=[];
+ const decoded=await fetchFeed(config.realtimeUrl),arrivals=[];
  for(const entity of decoded.entity||[]){
   const update=entity.tripUpdate;if(!update)continue;
-  const tripId=update.trip&&update.trip.tripId;
-  const info=directory.tripInfo.get(tripId)||{};
+  const trip=update.trip||{},info=directory.tripInfo.get(trip.tripId)||{},route=trip.routeId||info.routeId||"TRAIN";
+  const routeInfo=directory.routeInfo.get(route)||{};
   for(const stop of update.stopTimeUpdate||[]){
    const event=stop.arrival||stop.departure;if(!event||event.time==null||!stop.stopId)continue;
-   arrivals.push({stopId:stop.stopId,route:info.route||update.trip&&update.trip.routeId||"TRAIN",headsign:info.headsign||"Destination unavailable",arrivalTime:epochToIso(event.time),delaySeconds:event.delay==null?null:Number(event.delay),tripId});
+   arrivals.push({stopId:stop.stopId,route:info.route||routeInfo.name||route,routeColor:info.routeColor||routeInfo.color||"52677F",textColor:info.textColor||routeInfo.textColor||"FFFFFF",headsign:info.headsign||routeInfo.name||"Destination unavailable",arrivalTime:epochToIso(event.time),delaySeconds:event.delay==null?null:Number(event.delay),tripId:trip.tripId});
   }
  }
  const result={arrivals,updatedAt:epochToIso(decoded.header&&decoded.header.timestamp)||new Date().toISOString()};
  commuterRailLiveCache.set(key,{at:Date.now(),data:result});return result;
 }
 function commuterStationMatches(stations,query){
- const variants=stationSearchVariants(query),norm=normalizeStationSearch(query);
+ const variants=stationSearchVariants(query);
  return stations.map(station=>{
-  const values=stationSearchVariants(station.name);
-  const exact=values.some(v=>variants.includes(v));
+  const values=stationSearchVariants(station.name),exact=values.some(v=>variants.includes(v));
   const starts=!exact&&values.some(v=>variants.some(q=>v.startsWith(q)));
   const contains=!exact&&!starts&&values.some(v=>variants.some(q=>v.includes(q)));
   return {station,score:exact?0:starts?1:contains?2:99};
@@ -513,22 +528,37 @@ function commuterStationMatches(stations,query){
 }
 app.get("/api/commuter/:rail/stations",async(req,res)=>{
  try{
-  const key=req.params.rail.toLowerCase();if(!COMMUTER_RAIL[key])return res.status(404).json({status:"error",message:"Railroad not found.",stations:[]});
-  const data=await loadCommuterRail(key),q=normalizeStationSearch(req.query.q);
-  const stations=q.length<2?[]:commuterStationMatches(data.stations,req.query.q);
+  const key=req.params.rail.toLowerCase();if(!COMMUTER_RAIL[key])return res.status(404).json({status:"error",message:"Transit system not found.",stations:[]});
+  const data=await loadCommuterRail(key),q=normalizeStationSearch(req.query.q),stations=q.length<2?[]:commuterStationMatches(data.stations,req.query.q);
   res.json({status:"ok",rail:COMMUTER_RAIL[key].name,count:stations.length,stations:stations.map(({id,name,latitude,longitude,routes})=>({id,name,latitude,longitude,routes}))});
  }catch(error){res.status(502).json({status:"error",message:error.message,stations:[]});}
 });
 app.get("/api/commuter/:rail/stations/:id/arrivals",async(req,res)=>{
  try{
-  const key=req.params.rail.toLowerCase();if(!COMMUTER_RAIL[key])return res.status(404).json({status:"error",message:"Railroad not found.",arrivals:[]});
+  const key=req.params.rail.toLowerCase(),config=COMMUTER_RAIL[key];if(!config)return res.status(404).json({status:"error",message:"Transit system not found.",arrivals:[]});
   const directory=await loadCommuterRail(key),station=directory.stations.find(s=>s.id===req.params.id);
   if(!station)return res.status(404).json({status:"error",message:"Station not found.",arrivals:[]});
-  const live=await getCommuterRailLive(key),ids=new Set(station.stopIds),now=Date.now();
-  const arrivals=live.arrivals.filter(a=>ids.has(a.stopId)&&a.arrivalTime&&new Date(a.arrivalTime).getTime()>=now-60000)
-   .map(a=>({...a,minutes:Math.max(0,Math.round((new Date(a.arrivalTime).getTime()-now)/60000))}))
-   .sort((a,b)=>new Date(a.arrivalTime)-new Date(b.arrivalTime)).slice(0,30);
-  res.json({status:"ok",rail:COMMUTER_RAIL[key].name,station:{id:station.id,name:station.name},arrivals,updatedAt:live.updatedAt});
+  let live,mode=config.mode,arrivals=[];
+  if(mode==="schedule"){
+   const nowParts=gtfsLocalDateParts(),today=gtfsServiceDate(nowParts),yesterdayDate=new Date(Date.UTC(Number(nowParts.year),Number(nowParts.month)-1,Number(nowParts.day)-1)),yp=gtfsLocalDateParts(yesterdayDate),serviceDates=[gtfsServiceDate(yp),today];
+   const now=Date.now(),ids=new Set(station.stopIds);
+   for(const date of serviceDates){
+    const dateParts={...nowParts,year:date.slice(0,4),month:date.slice(4,6),day:date.slice(6,8)};
+    for(const stopId of ids)for(const item of directory.timesByStop.get(stopId)||[]){
+     const info=directory.tripInfo.get(item.tripId);if(!info||!gtfsServiceActive(info.serviceId,dateParts,directory.calendar,directory.exceptions))continue;
+     const iso=gtfsDateTime(date,item.departure),time=new Date(iso).getTime();if(time<now-60000||time>now+12*60*60*1000)continue;
+     arrivals.push({stopId,route:info.route,routeColor:info.routeColor,textColor:info.textColor,headsign:info.headsign,arrivalTime:iso,minutes:Math.max(0,Math.round((time-now)/60000)),delaySeconds:null,tripId:item.tripId});
+    }
+   }
+   arrivals.sort((a,b)=>new Date(a.arrivalTime)-new Date(b.arrivalTime));arrivals=arrivals.slice(0,30);
+   live={arrivals,updatedAt:new Date().toISOString()};
+  }else{
+   live=await getCommuterRailLive(key);
+   arrivals=live.arrivals.filter(a=>station.stopIds.includes(a.stopId)&&a.arrivalTime&&new Date(a.arrivalTime).getTime()>=Date.now()-60000)
+    .map(a=>({...a,minutes:Math.max(0,Math.round((new Date(a.arrivalTime).getTime()-Date.now())/60000))}))
+    .sort((a,b)=>new Date(a.arrivalTime)-new Date(b.arrivalTime)).slice(0,30);
+  }
+  res.json({status:"ok",rail:config.name,mode,station:{id:station.id,name:station.name},arrivals,updatedAt:live.updatedAt});
  }catch(error){res.status(502).json({status:"error",message:error.message,arrivals:[]});}
 });
 
