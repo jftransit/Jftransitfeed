@@ -15,7 +15,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 .help{font-size:11px;color:var(--muted);margin:0 0 16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}
 .result{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--white);margin:8px 0;cursor:pointer}.result strong{font-size:14px}.result small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.arrow{color:var(--yellow);font-size:20px}
 .empty{padding:18px;color:var(--muted);font-size:13px;text-align:center}.search-loading{padding:18px 16px 16px;text-align:center;overflow:hidden}.train-track{height:38px;position:relative;margin:0 auto 10px;max-width:260px;border-bottom:3px solid #555}.train-track:before,.train-track:after{content:"";position:absolute;bottom:-7px;width:100%;height:3px;background:repeating-linear-gradient(90deg,#777 0 12px,transparent 12px 20px)}.moving-train{position:absolute;bottom:1px;left:0;font-size:29px;line-height:1;animation:train-roll 2.2s ease-in-out infinite alternate}.search-loading strong{display:block;color:var(--white);font-size:13px}.search-loading small{display:block;color:var(--muted);font-size:11px;margin-top:4px}@keyframes train-roll{from{transform:translateX(0)}to{transform:translateX(205px)}}@media(prefers-reduced-motion:reduce){.moving-train{animation:none;left:calc(100% - 38px)}}.arrival{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;margin:8px 0}.route{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#555;display:grid;place-items:center;font-weight:850}.route.red{background:#ee352e}.route.green{background:#00933c}.route.lime{background:#6cbe45;color:#111}.route.purple{background:#b933ad}.route.blue{background:#0039a6}.route.orange{background:#ff6319}.route.yellow{background:#fccc0a;color:#111}.route.brown{background:#996633}.route.gray{background:#a7a9ac;color:#111}.arrival-info{min-width:0;flex:1}.arrival-info strong{font-size:14px}.arrival-info small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.eta{text-align:right;font-weight:850;font-size:16px;color:var(--yellow)}.eta small{display:block;color:var(--muted);font-size:10px;font-weight:500}
-.lines{display:flex;flex-wrap:wrap;gap:8px}.line{width:32px;height:32px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;background:#555;cursor:pointer;transition:transform .12s,outline .12s}.line:active{transform:scale(.94)}.line.selected{outline:3px solid var(--white);outline-offset:3px}.line.yellow{background:#fccc0a;color:#111}.line.green{background:#00933c;color:#fff}.line.lime{background:#6cbe45;color:#111}.line.wide{width:auto;min-width:38px;padding:0 8px;border-radius:18px}.line.blue{background:#0039a6}.line.orange{background:#ff6319}.line.red{background:#ee352e}.line.purple{background:#b933ad}.line.gray{background:#a7a9ac;color:#111}.line.brown{background:#996633}
+.my-route-panel{padding:12px}.my-route-panel .help{margin:0 0 9px}.my-route-picker{gap:6px}.my-route-picker .line{width:29px;height:29px;font-size:11px}.my-route-picker .line.wide{width:auto;min-width:37px}.my-route-groups{margin-top:10px}.my-route-group{border-top:1px solid var(--line);padding:8px 0}.my-route-group:first-child{border-top:0}.my-route-summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font-size:12px;font-weight:750}.my-route-summary::-webkit-details-marker{display:none}.my-route-summary:after{content:"⌄";margin-left:auto;color:var(--yellow);font-size:16px}.my-route-summary .route{width:25px;height:25px;flex:0 0 25px;font-size:10px}.my-route-borough{margin:9px 0 5px;color:var(--yellow);font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.my-route-station-list{display:flex;flex-wrap:wrap;gap:6px}.my-route-station{border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--white);padding:7px 9px;font:inherit;font-size:11px;cursor:pointer}.my-route-station:active{border-color:var(--yellow)}.my-route-empty{padding:9px 2px;color:var(--muted);font-size:12px}.lines{display:flex;flex-wrap:wrap;gap:8px}.line{width:32px;height:32px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;background:#555;cursor:pointer;transition:transform .12s,outline .12s}.line:active{transform:scale(.94)}.line.selected{outline:3px solid var(--white);outline-offset:3px}.line.yellow{background:#fccc0a;color:#111}.line.green{background:#00933c;color:#fff}.line.lime{background:#6cbe45;color:#111}.line.wide{width:auto;min-width:38px;padding:0 8px;border-radius:18px}.line.blue{background:#0039a6}.line.orange{background:#ff6319}.line.red{background:#ee352e}.line.purple{background:#b933ad}.line.gray{background:#a7a9ac;color:#111}.line.brown{background:#996633}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px;color:var(--white);font:inherit;text-align:left;cursor:pointer;min-height:92px}.tile:active{transform:scale(.98)}.tile b{font-size:13px}.tile p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.4}.tile .tile-note{display:block;color:var(--yellow);font-size:10px;font-weight:750;margin-top:8px}.feature-page{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}.feature-page h2{font-size:20px;margin:0 0 8px}.feature-page p{color:var(--muted);font-size:13px;line-height:1.5}.feature-page .back{min-height:40px}
 .map-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.map-link{display:block;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;color:var(--white)}.map-link b{display:block;font-size:13px}.map-link small{display:block;color:var(--muted);font-size:11px;line-height:1.4;margin-top:5px}.map-link span{display:block;color:var(--yellow);font-size:11px;font-weight:800;margin-top:9px}#station-map{height:440px;width:100%;border-radius:12px;overflow:hidden;background:#202329}.leaflet-container{font:12px system-ui,-apple-system,sans-serif}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#191b20;color:#f7f7f5}.leaflet-popup-content{margin:11px 13px}.map-arrival-btn{margin-top:8px;border:0;border-radius:8px;background:#f5c400;color:#111;padding:8px 10px;font-weight:800}.alert-group{margin:12px 0 18px}.alert-group-head{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line);margin-bottom:8px}.alert-group-head strong{font-size:14px}.alert-date{font-size:10px;color:var(--yellow);font-weight:800;letter-spacing:1px;text-transform:uppercase;margin:12px 2px 5px}.alert-card{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--yellow);border-radius:12px;padding:13px;margin:8px 0}.alert-card strong{font-size:13px}.alert-card p{font-size:12px;line-height:1.45;color:var(--muted);margin:7px 0 0;white-space:pre-wrap}.alert-routes{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}.alert-routes span{width:24px;height:24px;flex:0 0 24px;display:grid;place-items:center;font-size:10px;font-weight:850;border:0;border-radius:50%;color:#fff;padding:0;background:#555}.alert-routes span.yellow{color:#111}.alert-routes span.gray{color:#111}
 footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:var(--muted);font-size:11px;text-align:center}
@@ -37,10 +37,10 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:v
 </section>
 <section id="my-routes-section">
 <div class="section-head"><h2>My Routes &amp; Arrivals</h2><span>Choose your regular lines</span></div>
-<div class="panel">
-<p class="help" style="margin:0 0 12px">Tap the subway lines you use. Your choices are saved on this device.</p>
-<div class="lines" id="my-route-picker"></div>
-<div id="my-route-stations" style="margin-top:14px"><div class="empty">Choose a route above to see its stations.</div></div>
+<div class="panel my-route-panel">
+<p class="help">Choose your lines. Your picks are saved on this device.</p>
+<div class="lines my-route-picker" id="my-route-picker"></div>
+<div id="my-route-stations" class="my-route-groups"><div class="my-route-empty">Select a line to see its stations.</div></div>
 </div>
 </section>
 <section id="alerts-section"><div class="section-head"><button class="alerts-toggle" id="alerts-toggle" type="button" aria-expanded="false" aria-controls="alerts-results"><h2>Service alerts</h2><span class="chevron" aria-hidden="true">⌄</span></button><span id="alerts-updated">Tap to view alerts</span></div><div id="alerts-results" hidden><div class="panel empty">Loading service alerts…</div></div></section>
@@ -181,15 +181,34 @@ function renderMyRoutePicker(){
     saveMyRoutes();renderMyRoutePicker();renderMyRouteStations();
   }));
 }
+function boroughName(value){
+  const raw=String(value||"").toLowerCase();
+  for(const borough of ["Bronx","Brooklyn","Manhattan","Queens","Staten Island"]){
+    if(raw.includes(borough.toLowerCase()))return borough;
+  }
+  return "Other";
+}
 function renderMyRouteStations(){
   const target=$("my-route-stations");
-  if(!myRoutes.length){target.innerHTML='<div class="empty">Choose a route above to see its stations.</div>';return;}
-  const groups=myRoutes.map(route=>{
-    const matches=routeStations.filter(station=>routeMatches(station,route)).sort((a,b)=>a.name.localeCompare(b.name));
-    return '<div class="alert-group"><div class="alert-group-head"><span class="route '+routeClass(route)+'">'+esc(route)+'</span><strong>'+esc(route)+' train stations</strong></div>'+
-      (matches.length?matches.map(station=>'<button class="result" type="button" data-my-station="'+esc(station.id)+'"><span><strong>'+esc(station.name)+'</strong><small>'+esc((station.routes||[]).map(displayRoute).join(" · "))+'</small></span><span class="arrow">›</span></button>').join(""):'<div class="empty">No stations found for this route.</div>')+'</div>';
-  });
-  target.innerHTML=groups.join("");
+  if(!myRoutes.length){target.innerHTML='<div class="my-route-empty">Select a line to see its stations.</div>';return;}
+  const boroughOrder=["Bronx","Brooklyn","Manhattan","Queens","Staten Island","Other"];
+  target.innerHTML=myRoutes.map(route=>{
+    const matches=routeStations.filter(station=>routeMatches(station,route));
+    const groups=new Map();
+    matches.forEach(station=>{
+      const borough=boroughName(station.borough);
+      if(!groups.has(borough))groups.set(borough,[]);
+      groups.get(borough).push(station);
+    });
+    const boroughHtml=boroughOrder.filter(name=>groups.has(name)).map(borough=>{
+      const stations=groups.get(borough).sort((a,b)=>a.name.localeCompare(b.name));
+      return '<div class="my-route-borough">'+esc(borough)+'</div><div class="my-route-station-list">'+stations.map(station=>
+        '<button class="my-route-station" type="button" data-my-station="'+esc(station.id)+'">'+esc(station.name)+'</button>'
+      ).join("")+'</div>';
+    }).join("");
+    return '<details class="my-route-group"><summary class="my-route-summary"><span class="route '+routeClass(route)+'">'+esc(route)+'</span>'+esc(route)+' train <span style="color:var(--muted);font-weight:500">'+matches.length+' stations</span></summary>'+
+      (matches.length?boroughHtml:'<div class="my-route-empty">No stations found for this route.</div>')+'</details>';
+  }).join("");
   target.querySelectorAll("[data-my-station]").forEach(button=>button.addEventListener("click",()=>{
     const station=routeStations.find(item=>item.id===button.dataset.myStation);
     if(!station)return;
