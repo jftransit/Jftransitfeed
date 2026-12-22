@@ -132,7 +132,7 @@ async function loadArrivals(){
     if(!r.ok||d.status!=="ok")throw new Error(d.message||"Could not load arrivals.");
     $("arrival-updated").textContent="Updated "+new Date(d.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+" · Refreshes every 30 seconds";
     if(!d.arrivals.length){$("arrival-results").innerHTML='<div class="panel empty">No upcoming arrival predictions are currently available for this station. Try again in a moment.</div>';return;}
-    $("arrival-results").innerHTML=d.arrivals.map(a=>'<div class="arrival"><div class="route '+routeClass(a.route)+'">'+esc(a.route||"?")+'</div><div class="arrival-info"><strong>Subway train</strong><small>Estimated arrival · '+new Date(a.arrivalTime).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</small></div><div class="eta">'+etaLabel(a.minutes)+'<small>estimate</small></div></div>').join("");
+    $("arrival-results").innerHTML=d.arrivals.slice(0,5).map(a=>'<div class="arrival"><div class="route '+routeClass(a.route)+'">'+esc(a.route||"?")+'</div><div class="arrival-info"><strong>Subway train</strong><small>Estimated arrival · '+new Date(a.arrivalTime).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</small></div><div class="eta">'+etaLabel(a.minutes)+'<small>estimate</small></div></div>').join("");
   }catch(e){$("arrival-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
 }
 function showArrivals(station){
