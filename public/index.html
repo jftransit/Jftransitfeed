@@ -54,7 +54,7 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:v
 <footer>JF TRANSIT LIVE · An independent transit project<br>Not affiliated with the MTA.</footer>
 </main>
 <script>
-let selectedStation=null,arrivalTimer=null,allAlerts=[],selectedRoute=null,searchDebounce=null,searchRequest=0,searchAbort=null;
+let selectedStation=null,arrivalTimer=null,arrivalRequest=0,arrivalAbort=null,allAlerts=[],selectedRoute=null,searchDebounce=null,searchRequest=0,searchAbort=null;
 const stationSearchCache=new Map();
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -146,13 +146,19 @@ async function loadAlerts(){
 }
 async function loadArrivals(){
   if(!selectedStation)return;
+  const stationId=selectedStation.id;
+  const request=++arrivalRequest;
+  if(arrivalAbort)arrivalAbort.abort();
+  arrivalAbort=new AbortController();
   try{
-    const r=await fetch("/api/stations/"+encodeURIComponent(selectedStation.id)+"/arrivals");const d=await r.json();
+    const r=await fetch("/api/stations/"+encodeURIComponent(stationId)+"/arrivals",{cache:"no-store",signal:arrivalAbort.signal});
+    const d=await r.json();
+    if(request!==arrivalRequest||!selectedStation||selectedStation.id!==stationId)return;
     if(!r.ok||d.status!=="ok")throw new Error(d.message||"Could not load arrivals.");
     $("arrival-updated").textContent="Updated "+new Date(d.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+" · Refreshes every 30 seconds";
     if(!d.arrivals.length){$("arrival-results").innerHTML='<div class="panel empty">No upcoming arrival predictions are currently available for this station. Try again in a moment.</div>';return;}
-    $("arrival-results").innerHTML=d.arrivals.slice(0,5).map(a=>'<div class="arrival"><div class="route '+routeClass(a.route)+'">'+esc(a.route||"?")+'</div><div class="arrival-info"><strong>'+esc(a.headsign||"Direction unavailable")+'</strong><small>Estimated arrival · '+new Date(a.arrivalTime).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</small></div><div class="eta">'+etaLabel(a.minutes)+'<small>estimate</small></div></div>').join("");
-  }catch(e){$("arrival-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
+    $("arrival-results").innerHTML=d.arrivals.slice(0,5).map(a=>'<div class="arrival"><div class="route '+routeClass(a.route)+'">'+esc(a.route||"?")+'</div><div class="arrival-info"><strong>'+esc(a.headsign||"Destination updating…")+'</strong><small>Destination · Estimated arrival '+new Date(a.arrivalTime).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+'</small></div><div class="eta">'+etaLabel(a.minutes)+'<small>estimate</small></div></div>').join("");
+  }catch(e){if(e.name==="AbortError"||request!==arrivalRequest)return;$("arrival-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
 }
 const MY_ROUTE_OPTIONS=[
   ["1","red"],["2","red"],["3","red"],["4","green"],["5","green"],["6","green"],["7","purple"],
