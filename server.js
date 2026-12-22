@@ -53,17 +53,45 @@ async function loadStations() {
     const entry = zip.getEntry("stops.txt");
     if (!entry) throw new Error("The MTA schedule archive did not contain stops.txt");
     const rows = parse(entry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
-    const byId = new Map(rows.map(r => [r.stop_id, r]));
+    // Build a station-to-route index from the same official GTFS schedule.
+    const routesEntry = zip.getEntry("routes.txt");
+    const tripsEntry = zip.getEntry("trips.txt");
+    const timesEntry = zip.getEntry("stop_times.txt");
+    const routeNames = new Map();
+    if (routesEntry && tripsEntry && timesEntry) {
+      const routeRows = parse(routesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
+      const tripRows = parse(tripsEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
+      const routeByTrip = new Map();
+      routeRows.forEach(r => routeNames.set(r.route_id, r.route_short_name || r.route_long_name || r.route_id));
+      tripRows.forEach(t => routeByTrip.set(t.trip_id, t.route_id));
+      const stopRoutes = new Map();
+      const timeRows = parse(timesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
+      timeRows.forEach(t => {
+        const routeId = routeByTrip.get(t.trip_id);
+        const routeName = routeNames.get(routeId);
+        if (!routeName || !t.stop_id) return;
+        if (!stopRoutes.has(t.stop_id)) stopRoutes.set(t.stop_id, new Set());
+        stopRoutes.get(t.stop_id).add(routeName);
+      });
+      rows.forEach(stop => {
+        if (!stopRoutes.has(stop.stop_id)) return;
+        const parentId = stop.parent_station || stop.stop_id;
+        if (!routeNames.has("__station_routes__" + parentId)) routeNames.set("__station_routes__" + parentId, new Set());
+        stopRoutes.get(stop.stop_id).forEach(route => routeNames.get("__station_routes__" + parentId).add(route));
+      });
+    }
     const parents = rows.filter(r => r.location_type === "1");
     const stations = parents.map(parent => {
       const children = rows.filter(r => r.parent_station === parent.stop_id);
+      const stationRoutes = routeNames.get("__station_routes__" + parent.stop_id) || new Set();
       return {
         id: parent.stop_id,
         name: parent.stop_name,
         borough: parent.stop_desc || "",
         latitude: Number(parent.stop_lat),
         longitude: Number(parent.stop_lon),
-        stopIds: [parent.stop_id, ...children.map(c => c.stop_id)]
+        stopIds: [parent.stop_id, ...children.map(c => c.stop_id)],
+        routes: [...stationRoutes].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
       };
     });
     // Some schedule versions omit parent station records; keep standalone stops searchable too.
