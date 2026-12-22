@@ -34,6 +34,7 @@ let stationCache = { at: 0, stations: null, error: null };
 let stationSearchIndex = null;
 let stationLoadingPromise = null;
 let tripHeadsignIndex = new Map();
+let tripTerminalIndex = new Map();
 let stopNameIndex = new Map();
 const stationSearchCache = new Map();
 
@@ -70,6 +71,7 @@ async function loadStationsInternal() {
     const timesEntry = zip.getEntry("stop_times.txt");
     const routeNames = new Map();
     const tripHeadsigns = new Map();
+    const tripTerminals = new Map();
     const stopNames = new Map(rows.map(stop => [stop.stop_id, stop.stop_name]));
     const stopRouteOrder = new Map();
     if (routesEntry && tripsEntry && timesEntry) {
@@ -89,6 +91,7 @@ async function loadStationsInternal() {
       const timeRows = parse(timesEntry.getData().toString("utf8"), { columns: true, skip_empty_lines: true, relax_quotes: true });
       const parentByStop = new Map();
       rows.forEach(stop => parentByStop.set(stop.stop_id, stop.parent_station || stop.stop_id));
+      const lastStopByTrip = new Map();
       timeRows.forEach(t => {
         const routeId = routeByTrip.get(t.trip_id);
         const routeName = routeNames.get(routeId);
@@ -97,6 +100,12 @@ async function loadStationsInternal() {
         stopRoutes.get(t.stop_id).add(routeName);
         const parentId = parentByStop.get(t.stop_id) || t.stop_id;
         const order = Number(t.stop_sequence);
+        if (Number.isFinite(order)) {
+          const previousTerminal = lastStopByTrip.get(t.trip_id);
+          if (!previousTerminal || order > previousTerminal.sequence) {
+            lastStopByTrip.set(t.trip_id, { stopId: t.stop_id, sequence: order });
+          }
+        }
         if (Number.isFinite(order) && directionByTrip.get(t.trip_id) === "0") {
           if (!stopRouteOrder.has(routeName)) stopRouteOrder.set(routeName, new Map());
           const routeMap = stopRouteOrder.get(routeName);
@@ -104,6 +113,13 @@ async function loadStationsInternal() {
           if (previous == null || order < previous) routeMap.set(parentId, order);
         }
       });
+      lastStopByTrip.forEach((terminal, tripId) => {
+        const stop = rows.find(row => row.stop_id === terminal.stopId);
+        const parentId = stop && stop.parent_station || terminal.stopId;
+        const terminalName = stopNames.get(parentId) || stopNames.get(terminal.stopId);
+        if (terminalName) tripTerminals.set(tripId, terminalName);
+      });
+      tripTerminalIndex = tripTerminals;
       rows.forEach(stop => {
         if (!stopRoutes.has(stop.stop_id)) return;
         const parentId = stop.parent_station || stop.stop_id;
@@ -185,10 +201,11 @@ async function getLiveData(routes = null) {
             return a > b ? item : last;
           }, null);
           const tripId = t.trip && t.trip.tripId || null;
+          const scheduledTerminal = tripId ? tripTerminalIndex.get(tripId) : null;
           const scheduledHeadsign = tripId ? tripHeadsignIndex.get(tripId) : null;
           const terminalStopId = lastUpdate && lastUpdate.stopId || null;
           const terminalName = terminalStopId ? (stopNameIndex.get(terminalStopId) || stopNameIndex.get(terminalStopId.replace(/[NS]$/, "")) || null) : null;
-          const resolvedHeadsign = scheduledHeadsign || terminalName || null;
+          const resolvedHeadsign = scheduledTerminal || scheduledHeadsign || terminalName || null;
           for (const stop of updates) {
             const event = stop.arrival || stop.departure;
             const time = event && event.time != null ? Number(event.time) : null;
