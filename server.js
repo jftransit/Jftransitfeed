@@ -26,6 +26,7 @@ let liveCache = { at: 0, data: null };
 let alertCache = { at: 0, data: null };
 let stationCache = { at: 0, stations: null, error: null };
 let stationSearchIndex = null;
+let stationLoadingPromise = null;
 const stationSearchCache = new Map();
 
 function decodeFeed(buffer) {
@@ -45,7 +46,7 @@ function epochToIso(value) {
   const n = Number(value);
   return n > 0 ? new Date(n * 1000).toISOString() : null;
 }
-async function loadStations() {
+async function loadStationsInternal() {
   if (stationCache.stations) return stationCache.stations;
   if (stationCache.error && Date.now() - stationCache.at < 60000) throw new Error(stationCache.error);
   try {
@@ -111,6 +112,13 @@ async function loadStations() {
     throw error;
   }
 }
+async function loadStations() {
+  if (stationCache.stations) return stationCache.stations;
+  if (stationLoadingPromise) return stationLoadingPromise;
+  stationLoadingPromise = loadStationsInternal().finally(() => { stationLoadingPromise = null; });
+  return stationLoadingPromise;
+}
+
 async function getLiveData() {
   if (liveCache.data && Date.now() - liveCache.at < CACHE_MS) return liveCache.data;
   const results = await Promise.all(FEEDS.map(async feed => {
