@@ -456,12 +456,15 @@ async function loadCommuterRail(key){
   const stops=readCsv("stops.txt"),routes=readCsv("routes.txt"),trips=readCsv("trips.txt");
   const routeNames=new Map(routes.map(r=>[r.route_id,r.route_short_name||r.route_long_name||r.route_id]));
   const tripInfo=new Map(trips.map(t=>[t.trip_id,{route:routeNames.get(t.route_id)||t.route_id,headsign:t.trip_headsign||routeNames.get(t.route_id)||"Train"}]));
-  const parents=stops.filter(s=>String(s.location_type)==="1");
-  const base=parents.length?parents:stops.filter(s=>!s.parent_station&&String(s.location_type)!=="2");
+  // MTA commuter GTFS feeds can mix parent stations with standalone
+  // station records. Include both so one parent record cannot hide the rest.
+  const parents=stops.filter(s=>String(s.location_type)==="1"&&s.stop_name);
+  const standalone=stops.filter(s=>!s.parent_station&&String(s.location_type)!=="1"&&String(s.location_type)!=="2"&&s.stop_name);
+  const base=[...parents,...standalone];
   const childrenByParent=new Map();
   for(const stop of stops){if(stop.parent_station){if(!childrenByParent.has(stop.parent_station))childrenByParent.set(stop.parent_station,[]);childrenByParent.get(stop.parent_station).push(stop);}}
-  const allRouteNames=[...new Set(routes.map(r=>r.route_short_name||r.route_long_name||r.route_id).filter(Boolean))].sort();
-  const stations=base.map(parent=>{
+  const seenStationIds=new Set();
+  const stations=base.filter(s=>{if(seenStationIds.has(s.stop_id))return false;seenStationIds.add(s.stop_id);return true;}).map(parent=>{
    const children=childrenByParent.get(parent.stop_id)||[];
    const ids=[parent.stop_id,...children.map(s=>s.stop_id)];
    return {id:parent.stop_id,name:parent.stop_name,latitude:Number(parent.stop_lat),longitude:Number(parent.stop_lon),stopIds:ids,routes:[]};
