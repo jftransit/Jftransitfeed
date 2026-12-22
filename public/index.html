@@ -49,20 +49,43 @@
   <footer>JF TRANSIT LIVE · An independent transit project<br>Not affiliated with the MTA.</footer>
 </main>
 <script>
-  async function checkStatus(){
+  async function refreshLiveData(){
     const label=document.getElementById("api-status");
+    const title=document.getElementById("data-title");
+    const message=document.getElementById("data-message");
+    const updated=document.getElementById("updated");
     try{
-      const r=await fetch("/api/health"); if(!r.ok) throw new Error("Unavailable");
-      const d=await r.json(); label.textContent="Website online";
-      document.getElementById("updated").textContent="Updated "+new Date(d.timestamp).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
-    }catch(e){label.textContent="Connection issue";document.getElementById("updated").textContent="Unavailable";}
+      const [liveResponse,alertResponse]=await Promise.all([fetch("/api/live"),fetch("/api/alerts")]);
+      const live=await liveResponse.json();
+      const alerts=await alertResponse.json();
+      if(live.status==="connected"){
+        label.textContent="MTA feeds responding";
+        title.textContent="MTA real-time feeds connected";
+        message.textContent=live.message+" We received "+live.vehicles.length+" vehicle-position records and "+live.trips.length+" upcoming stop-time records. "+(alerts.status==="connected" ? alerts.count+" service alerts loaded." : "Service alerts could not be loaded yet.");
+        updated.textContent="Updated "+new Date(live.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+      }else{
+        label.textContent="MTA feed issue";
+        title.textContent="MTA data connection needs attention";
+        message.textContent=live.message||"No MTA subway feeds responded. The site itself is online; live data is not currently available.";
+        updated.textContent="Live data unavailable";
+      }
+    }catch(e){
+      label.textContent="Connection issue";
+      title.textContent="Live data temporarily unavailable";
+      message.textContent="The website is online, but it could not retrieve the MTA feeds. Please try again shortly.";
+      updated.textContent="Unavailable";
+    }
   }
   document.getElementById("search-form").addEventListener("submit",e=>{
-    e.preventDefault();const q=document.getElementById("station-search").value.trim();
-    if(q){document.getElementById("data-title").textContent="Station search";
-      document.getElementById("data-message").textContent='Search for "'+q+'" is planned for the next feature update. The station directory is not connected yet.';}
+    e.preventDefault();
+    const q=document.getElementById("station-search").value.trim();
+    if(q){
+      document.getElementById("data-title").textContent="Station search";
+      document.getElementById("data-message").textContent='Station lookup for "'+q+'" is not connected yet. Live MTA feed ingestion is being tested first.';
+    }
   });
-  checkStatus();
+  refreshLiveData();
+  setInterval(refreshLiveData,30000);
 </script>
 </body>
 </html>
