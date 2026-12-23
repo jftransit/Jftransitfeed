@@ -538,7 +538,7 @@ async function getCommuterRailLive(key){
     for(const stop of update.stopTimeUpdate||[]){
      const event=stop.arrival||stop.departure;if(!event||event.time==null||!stop.stopId)continue;
      const arrivalTime=epochToIso(event.time);if(!arrivalTime)continue;
-     candidateArrivals.push({stopId:stop.stopId,route:info.route||routeInfo.name||route,routeColor:info.routeColor||routeInfo.color||"52677F",textColor:info.textColor||routeInfo.textColor||"FFFFFF",headsign:info.headsign||routeInfo.name||"Destination unavailable",arrivalTime,delaySeconds:event.delay==null?null:Number(event.delay),tripId:trip.tripId});
+     candidateArrivals.push({stopId:stop.stopId,track:directory.stopById.get(stop.stopId)?.platform_code||"",route:info.route||routeInfo.name||route,routeColor:info.routeColor||routeInfo.color||"52677F",textColor:info.textColor||routeInfo.textColor||"FFFFFF",headsign:info.headsign||routeInfo.name||"Destination unavailable",arrivalTime,delaySeconds:event.delay==null?null:Number(event.delay),tripId:trip.tripId});
     }
    }
    decoded=candidate;
@@ -579,7 +579,7 @@ app.get("/api/commuter/:rail/stations/:id/arrivals",async(req,res)=>{
     for(const stopId of ids)for(const item of directory.timesByStop.get(stopId)||[]){
      const info=directory.tripInfo.get(item.tripId);if(!info||!gtfsServiceActive(info.serviceId,dateParts,directory.calendar,directory.exceptions))continue;
      const iso=gtfsDateTime(date,item.departure),time=new Date(iso).getTime();if(time<now-60000||time>now+12*60*60*1000)continue;
-     arrivals.push({stopId,route:info.route,routeColor:info.routeColor,textColor:info.textColor,headsign:info.headsign,arrivalTime:iso,minutes:Math.max(0,Math.round((time-now)/60000)),delaySeconds:null,tripId:item.tripId});
+     arrivals.push({stopId,track:directory.stopById.get(stopId)?.platform_code||"",route:info.route,routeColor:info.routeColor,textColor:info.textColor,headsign:info.headsign,arrivalTime:iso,minutes:Math.max(0,Math.round((time-now)/60000)),delaySeconds:null,tripId:item.tripId});
     }
    }
    arrivals.sort((a,b)=>new Date(a.arrivalTime)-new Date(b.arrivalTime));arrivals=arrivals.slice(0,30);
