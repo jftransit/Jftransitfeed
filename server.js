@@ -436,7 +436,7 @@ app.get("/api/stations/:id/arrivals", async (req, res) => {
 
 // PATH, NJ Transit and LIRR station directories and arrival sources.
 const COMMUTER_RAIL={
- path:{name:"PATH",staticUrl:"https://www.panynj.gov/content/dam/path/gtfs/PATH_GTFS.zip",realtimeUrl:"https://path.transitdata.nyc/gtfsrt",fallbackRealtimeUrl:"https://path2.transitdata.nyc/gtfsrt",mode:"live"},
+ amtrak:{name:"Amtrak",staticUrl:"https://content.amtrak.com/content/gtfs/GTFS.zip",mode:"schedule"},
  njt:{name:"NJ Transit Rail",staticUrl:"https://www.njtransit.com/rail_data.zip",mode:"schedule"},
  lirr:{name:"Long Island Rail Road",staticUrl:"https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip",realtimeUrl:"https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/lirr%2Fgtfs-lirr",mode:"live"}
 };
