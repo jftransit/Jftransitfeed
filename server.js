@@ -484,10 +484,27 @@ async function loadCommuterRail(key){
   const parents=stops.filter(s=>String(s.location_type)==="1"&&s.stop_name);
   const standalone=stops.filter(s=>!s.parent_station&&String(s.location_type)!=="1"&&String(s.location_type)!=="2"&&s.stop_name);
   const bases=parents.length?[...parents,...standalone]:stops.filter(s=>!s.parent_station&&String(s.location_type)!=="2"&&s.stop_name);
-  const stations=bases.map(stop=>{
+  let stations=bases.map(stop=>{
    const children=childrenByParent.get(stop.stop_id)||[];
-   return {id:stop.stop_id,name:stop.stop_name,latitude:Number(stop.stop_lat),longitude:Number(stop.stop_lon),stopIds:[stop.stop_id,...children.map(s=>s.stop_id)],routes:[]};
+   return {id:stop.stop_id,name:stop.stop_name,latitude:Number(stop.stop_lat),longitude:Number(stop.stop_lon),stopIds:[stop.stop_id,...children.map(s=>s.stop_id)],routes:[],locationType:String(stop.location_type||"0")};
   });
+  // PATH's GTFS feed can list the same named station as a parent and as
+  // separate platform/entrance records. Present one station result and
+  // combine every related stop ID so realtime arrivals still match.
+  if(key==="path"){
+   const grouped=new Map();
+   for(const station of stations){
+    const normalized=normalizeStationSearch(station.name);
+    if(!normalized)continue;
+    if(!grouped.has(normalized)){grouped.set(normalized,{...station,stopIds:[...station.stopIds]});continue;}
+    const existing=grouped.get(normalized);
+    existing.stopIds=[...new Set([...existing.stopIds,...station.stopIds])];
+    if(station.locationType==="1"&&existing.locationType!=="1"){
+     existing.id=station.id;existing.name=station.name;existing.latitude=station.latitude;existing.longitude=station.longitude;existing.locationType="1";
+    }
+   }
+   stations=[...grouped.values()].map(({locationType,...station})=>station);
+  }
   // Promote unparented platform records when a feed has incomplete parent links.
   if(!stations.length)throw new Error(config.name+" station directory contains no searchable stations.");
   const data={stations,routeInfo,tripInfo,stopById};
