@@ -185,10 +185,10 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 </section>
 <div class="section-head"><h2>MTA Subway Maps</h2><span>Official MTA maps</span></div>
 <div class="map-links"><a class="map-link" href="https://www.mta.info/map/5256" target="_blank" rel="noopener"><b>🗺️ Current Subway Map</b><small>Open the current official NYC subway map.</small><span>View MTA map ↗</span></a><a class="map-link" href="https://www.mta.info/map/5336" target="_blank" rel="noopener"><b>🌙 Late-Night Subway Map</b><small>See the MTA map for late-night service, approximately 11 PM–5 AM.</small><span>View night map ↗</span></a></div>
-<section class="panel" id="path-panel" style="margin:16px 0">
-<div class="arrival-intro"><div><strong>PATH</strong><span>Search a station for live train arrivals</span></div><small>PATH</small></div>
-<form class="search" id="path-search"><input id="path-query" type="search" placeholder="Newark, Journal Square, Hoboken…" minlength="2" autocomplete="off" aria-label="Search PATH stations"><button type="submit">Search</button></form>
-<div class="help">PATH arrivals use an available live train feed.</div><div id="path-results" aria-live="polite"><div class="empty">Search for a PATH station.</div></div>
+<section class="panel" id="amtrak-panel" style="margin:16px 0">
+<div class="arrival-intro"><div><strong>Amtrak</strong><span>Search an Amtrak station for scheduled departures</span></div><small>AMTRAK</small></div>
+<form class="search" id="amtrak-search"><input id="amtrak-query" type="search" placeholder="New York Penn, Newark, Philadelphia…" minlength="2" autocomplete="off" aria-label="Search Amtrak stations"><button type="submit">Search</button></form>
+<div class="help">Scheduled departures from Amtrak’s published timetable. These are not live predictions.</div><div id="amtrak-results" aria-live="polite"><div class="empty">Search for an Amtrak station.</div></div>
 </section>
 <section class="panel" id="njt-panel" style="margin:16px 0">
 <div class="arrival-intro"><div><strong>NJ Transit Rail</strong><span>Search a station for upcoming departures</span></div><small>NJ TRANSIT</small></div>
@@ -434,9 +434,9 @@ async function loadArrivals(){
   }catch(e){if(e.name==="AbortError"||request!==arrivalRequest)return;$("arrival-results").innerHTML='<div class="panel empty">'+esc(e.message)+'</div>';}
 }
 
-// Separate PATH, NJ Transit and LIRR station search and arrival panels.
+// Separate Amtrak, NJ Transit and LIRR station search and departure panels.
 const commuterRailState={
- path:{timer:null,station:null,searchTimer:null,searchRequest:0,searchAbort:null},
+ amtrak:{timer:null,station:null,searchTimer:null,searchRequest:0,searchAbort:null},
  njt:{timer:null,station:null,searchTimer:null,searchRequest:0,searchAbort:null},
  lirr:{timer:null,station:null,searchTimer:null,searchRequest:0,searchAbort:null}
 };
@@ -472,32 +472,32 @@ async function commuterRailSearch(rail,query){
   if(request!==state.searchRequest)return;
   if(!response.ok||data.status!=="ok")throw new Error(data.message||"Station search failed.");
   if(!data.stations.length){results.innerHTML='<div class="panel empty">No stations found. Try another spelling or a shorter search.</div>';return;}
-  results.innerHTML=data.stations.map((station,index)=>'<button class="result" type="button" data-rail-station="'+index+'"><span><strong>'+esc(station.name)+'</strong><small>'+esc((station.routes||[]).join(" · ")||({path:"PATH",njt:"NJ Transit",lirr:"LIRR"}[rail]))+'</small></span><span class="arrow">›</span></button>').join("");
+  results.innerHTML=data.stations.map((station,index)=>'<button class="result" type="button" data-rail-station="'+index+'"><span><strong>'+esc(station.name)+'</strong><small>'+esc((station.routes||[]).join(" · ")||({amtrak:"Amtrak",njt:"NJ Transit",lirr:"LIRR"}[rail]))+'</small></span><span class="arrow">›</span></button>').join("");
   results.querySelectorAll("[data-rail-station]").forEach((button,index)=>button.addEventListener("click",()=>{
    const station=data.stations[index];state.station=station;
    if(state.timer)clearInterval(state.timer);
    if(state.searchTimer)clearTimeout(state.searchTimer);
    if(state.searchAbort)state.searchAbort.abort();
-   commuterRailLoad(rail);state.timer=setInterval(()=>commuterRailLoad(rail),rail==="njt"?60000:20000);
+   commuterRailLoad(rail);state.timer=setInterval(()=>commuterRailLoad(rail),(rail==="njt"||rail==="amtrak")?60000:20000);
   }));
  }catch(error){if(error.name==="AbortError"||request!==state.searchRequest)return;results.innerHTML='<div class="panel empty">'+esc(error.message)+'</div>';}
 }
 async function commuterRailLoad(rail){
  const state=commuterRailState[rail];if(!state||!state.station)return;
  const stationId=state.station.id,stationName=state.station.name,results=$(rail+"-results");
- results.innerHTML='<div class="panel live-loading"><div class="train-track"><span class="moving-train">🚆</span></div><strong>Loading '+(rail==="njt"?"scheduled departures":"train predictions")+'…</strong></div>';
+ results.innerHTML='<div class="panel live-loading"><div class="train-track"><span class="moving-train">🚆</span></div><strong>Loading '+((rail==="njt"||rail==="amtrak")?"scheduled departures":"train predictions")+'…</strong></div>';
  try{
   const response=await fetch('/api/commuter/'+rail+'/stations/'+encodeURIComponent(stationId)+'/arrivals',{cache:"no-store"});
   const data=await response.json();if(state.station?.id!==stationId)return;
   if(!response.ok||data.status!=="ok")throw new Error(data.message||"Could not load train departures.");
-  results.innerHTML='<div class="section-head"><strong>'+esc(stationName)+'</strong><button class="bus-back" type="button" data-rail-back>Change station</button></div><div class="help">Updated '+new Date(data.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+' · '+(rail==="njt"?"Schedule refreshes every minute":"Refreshes every 20 seconds")+'</div>'+commuterArrivalMarkup(data.arrivals,stationName,rail,data.mode);
+  results.innerHTML='<div class="section-head"><strong>'+esc(stationName)+'</strong><button class="bus-back" type="button" data-rail-back>Change station</button></div><div class="help">Updated '+new Date(data.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+' · '+((rail==="njt"||rail==="amtrak")?"Schedule refreshes every minute":"Refreshes every 20 seconds")+'</div>'+commuterArrivalMarkup(data.arrivals,stationName,rail,data.mode);
   results.querySelector("[data-rail-back]").addEventListener("click",()=>{
    state.station=null;if(state.timer)clearInterval(state.timer);state.timer=null;
    results.innerHTML='<div class="empty">Search for a station.</div>';
   });
  }catch(error){if(state.station?.id===stationId)results.innerHTML='<div class="panel empty">'+esc(error.message)+'</div>';}
 }
-["path","njt","lirr"].forEach(rail=>{
+["amtrak","njt","lirr"].forEach(rail=>{
  const form=$(rail+"-search"),input=$(rail+"-query");
  const runSearch=()=>{const query=input.value.trim();if(query.length>=2)commuterRailSearch(rail,query);};
  form.addEventListener("submit",event=>{event.preventDefault();if(commuterRailState[rail].searchTimer)clearTimeout(commuterRailState[rail].searchTimer);runSearch();});
