@@ -100,8 +100,8 @@ async function fetchFeed(url) {
   return decodeFeed(Buffer.from(await response.arrayBuffer()));
 }
 function epochToIso(value) {
-  const n = Number(value);
-  return n > 0 ? new Date(n * 1000).toISOString() : null;
+  const raw = value && typeof value.toNumber === "function" ? value.toNumber() : value && typeof value === "object" && value.low != null ? (Number(value.high || 0) * 4294967296 + (Number(value.low) >>> 0)) : Number(value);
+  return Number.isFinite(raw) && raw > 0 ? new Date(raw * 1000).toISOString() : null;
 }
 async function loadStationsInternal() {
   if (stationCache.stations) return stationCache.stations;
@@ -436,7 +436,7 @@ app.get("/api/stations/:id/arrivals", async (req, res) => {
 
 // PATH, NJ Transit and LIRR station directories and arrival sources.
 const COMMUTER_RAIL={
- path:{name:"PATH",staticUrl:"https://www.panynj.gov/content/dam/path/gtfs/PATH_GTFS.zip",realtimeUrl:"https://path.transitdata.nyc/gtfsrt",mode:"live"},
+ path:{name:"PATH",staticUrl:"https://www.panynj.gov/content/dam/path/gtfs/PATH_GTFS.zip",realtimeUrl:"https://path.transitdata.nyc/gtfsrt",fallbackRealtimeUrl:"https://path2.transitdata.nyc/gtfsrt",mode:"live"},
  njt:{name:"NJ Transit Rail",staticUrl:"https://www.njtransit.com/rail_data.zip",mode:"schedule"},
  lirr:{name:"Long Island Rail Road",staticUrl:"https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip",realtimeUrl:"https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/lirr%2Fgtfs-lirr",mode:"live"}
 };
@@ -526,16 +526,26 @@ async function loadCommuterRail(key){
 async function getCommuterRailLive(key){
  const cached=commuterRailLiveCache.get(key);if(cached&&Date.now()-cached.at<12000)return cached.data;
  const config=COMMUTER_RAIL[key],directory=await loadCommuterRail(key);
- const decoded=await fetchFeed(config.realtimeUrl),arrivals=[];
- for(const entity of decoded.entity||[]){
-  const update=entity.tripUpdate;if(!update)continue;
-  const trip=update.trip||{},info=directory.tripInfo.get(trip.tripId)||{},route=trip.routeId||info.routeId||"TRAIN";
-  const routeInfo=directory.routeInfo.get(route)||{};
-  for(const stop of update.stopTimeUpdate||[]){
-   const event=stop.arrival||stop.departure;if(!event||event.time==null||!stop.stopId)continue;
-   arrivals.push({stopId:stop.stopId,route:info.route||routeInfo.name||route,routeColor:info.routeColor||routeInfo.color||"52677F",textColor:info.textColor||routeInfo.textColor||"FFFFFF",headsign:info.headsign||routeInfo.name||"Destination unavailable",arrivalTime:epochToIso(event.time),delaySeconds:event.delay==null?null:Number(event.delay),tripId:trip.tripId});
-  }
+ const feeds=[config.realtimeUrl,...(config.fallbackRealtimeUrl?[config.fallbackRealtimeUrl]:[])];
+ let decoded=null,arrivals=[];
+ for(const feedUrl of feeds){
+  try{
+   const candidate=await fetchFeed(feedUrl),candidateArrivals=[];
+   for(const entity of candidate.entity||[]){
+    const update=entity.tripUpdate;if(!update)continue;
+    const trip=update.trip||{},info=directory.tripInfo.get(trip.tripId)||{},route=trip.routeId||info.routeId||"TRAIN";
+    const routeInfo=directory.routeInfo.get(route)||{};
+    for(const stop of update.stopTimeUpdate||[]){
+     const event=stop.arrival||stop.departure;if(!event||event.time==null||!stop.stopId)continue;
+     const arrivalTime=epochToIso(event.time);if(!arrivalTime)continue;
+     candidateArrivals.push({stopId:stop.stopId,route:info.route||routeInfo.name||route,routeColor:info.routeColor||routeInfo.color||"52677F",textColor:info.textColor||routeInfo.textColor||"FFFFFF",headsign:info.headsign||routeInfo.name||"Destination unavailable",arrivalTime,delaySeconds:event.delay==null?null:Number(event.delay),tripId:trip.tripId});
+    }
+   }
+   decoded=candidate;
+   if(candidateArrivals.length){arrivals=candidateArrivals;break;}
+  }catch(error){if(feedUrl===feeds[feeds.length-1])throw error;}
  }
+ if(!decoded)throw new Error("PATH realtime feed is unavailable.");
  const result={arrivals,updatedAt:epochToIso(decoded.header&&decoded.header.timestamp)||new Date().toISOString()};
  commuterRailLiveCache.set(key,{at:Date.now(),data:result});return result;
 }
