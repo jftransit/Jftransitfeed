@@ -594,6 +594,82 @@ app.get("/api/commuter/:rail/stations/:id/arrivals",async(req,res)=>{
  }catch(error){res.status(502).json({status:"error",message:error.message,arrivals:[]});}
 });
 
+
+// ---- JF Transit Live additions: station deep links/SEO, sitemap, aggregate analytics ----
+const fs = require("fs");
+const analytics = { startedAt: new Date().toISOString(), events: {}, stations: {}, supportClicks: {} };
+function bump(map, key) {
+  if (!key || typeof key !== "string") return;
+  const clean = key.slice(0, 80);
+  if (Object.keys(map).length > 500 && !(clean in map)) return;
+  map[clean] = (map[clean] || 0) + 1;
+}
+app.post("/api/track", (req, res) => {
+  try {
+    const body = req.body || {};
+    const event = String(body.event || "").slice(0, 40);
+    if (!/^[a-z_]+$/.test(event)) return res.status(400).json({ status: "error" });
+    bump(analytics.events, event);
+    if (event === "station_view" || event === "favorite_open") bump(analytics.stations, String(body.stationName || body.stationId || ""));
+    if (event === "support_click") bump(analytics.supportClicks, String(body.link || ""));
+    res.json({ status: "ok" });
+  } catch (e) { res.status(400).json({ status: "error" }); }
+});
+app.get("/api/stats", (_req, res) => {
+  const top = map => Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([name, count]) => ({ name, count }));
+  res.json({
+    status: "ok", note: "Aggregate counts since last server restart. No cookies or personal data collected.",
+    startedAt: analytics.startedAt, events: analytics.events,
+    topStations: top(analytics.stations), supportClicks: analytics.supportClicks
+  });
+});
+app.get("/api/stations/:id", async (req, res) => {
+  try {
+    const stations = await loadStations();
+    const station = stations.find(s => s.id === req.params.id);
+    if (!station) return res.status(404).json({ status: "error", message: "Station not found." });
+    res.json({ status: "ok", station: { id: station.id, name: station.name, latitude: station.latitude, longitude: station.longitude, routes: station.routes || [] } });
+  } catch (error) { res.status(502).json({ status: "error", message: error.message }); }
+});
+function escapeHtml(value) {
+  return String(value || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+let indexHtmlCache = null;
+app.get("/station/:id", async (req, res) => {
+  try {
+    if (!indexHtmlCache) indexHtmlCache = fs.readFileSync(path.join(__dirname, "public", "index.html"), "utf8");
+    let page = indexHtmlCache;
+    try {
+      const stations = await loadStations();
+      const station = stations.find(s => s.id === req.params.id);
+      if (station) {
+        const routes = (station.routes || []).join(", ");
+        const title = escapeHtml(station.name) + " Station — Live Train Arrivals | JF Transit Live";
+        const desc = "Next trains at " + escapeHtml(station.name) + " station" + (routes ? " (" + escapeHtml(routes) + " trains)" : "") + ". Live NYC subway arrivals and service alerts from JF Transit Live.";
+        page = page
+          .replace(/<title>[^<]*<\/title>/, "<title>" + title + "</title>")
+          .replace(/(<meta name="description" content=")[^"]*(")/, "$1" + desc + "$2")
+          .replace(/(<meta property="og:title" content=")[^"]*(")/, "$1" + title + "$2")
+          .replace(/(<meta property="og:description" content=")[^"]*(")/, "$1" + desc + "$2");
+      }
+    } catch (e) { /* serve generic page if station directory is unavailable */ }
+    res.type("html").send(page);
+  } catch (error) { res.sendFile(path.join(__dirname, "public", "index.html")); }
+});
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain").send("User-agent: *\nAllow: /\nSitemap: " + req.protocol + "://" + req.get("host") + "/sitemap.xml\n");
+});
+app.get("/sitemap.xml", async (req, res) => {
+  try {
+    const stations = await loadStations();
+    const base = req.protocol + "://" + req.get("host");
+    const urls = [base + "/", ...stations.map(s => base + "/station/" + encodeURIComponent(s.id))];
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      urls.map(u => "<url><loc>" + escapeHtml(u) + "</loc><changefreq>daily</changefreq></url>").join("\n") + "\n</urlset>\n";
+    res.type("application/xml").send(xml);
+  } catch (error) { res.status(502).type("text/plain").send("Sitemap unavailable"); }
+});
+
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 app.listen(PORT, () => {
   console.log("JF Transit Live listening on port " + PORT);
