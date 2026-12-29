@@ -154,7 +154,7 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 
 
 /* My Commute + share/install + support links */
-.my-commute{margin:18px 0 4px}.fav-chips{display:flex;flex-wrap:wrap;gap:8px}.fav-chip{display:flex;align-items:center;gap:7px;border:1px solid var(--yellow);background:#2a250f;color:var(--white);border-radius:999px;padding:9px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.fav-chip:active{transform:scale(.97)}.fav-chip .fav-star{color:var(--yellow)}.fav-empty{color:var(--muted);font-size:12px;line-height:1.5}.station-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}.station-action{border:1px solid var(--line);background:var(--panel2);color:var(--white);border-radius:999px;padding:9px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.station-action.saved{border-color:var(--yellow);color:var(--yellow)}.station-action:active{transform:scale(.97)}.install-bar{display:none;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 0;padding:12px 14px;border:1px solid var(--yellow);border-radius:12px;background:#2a250f;font-size:12px;line-height:1.45}.install-bar.show{display:flex}.install-bar button{flex:0 0 auto;border:0;border-radius:9px;background:var(--yellow);color:#111;font:inherit;font-size:12px;font-weight:900;padding:10px 13px;cursor:pointer}.support-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}.support-links a{border:1px solid var(--line);background:var(--panel);color:var(--white);text-decoration:none;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:800}.support-links a:active{border-color:var(--yellow)}.live-dot{color:#4ade80;font-weight:900}.sched-dot{color:#f5c400;font-weight:900}
+.my-commute{margin:18px 0 4px}.fav-chips{display:flex;flex-wrap:wrap;gap:8px}.fav-chip{display:flex;align-items:center;gap:7px;border:1px solid var(--yellow);background:#2a250f;color:var(--white);border-radius:999px;padding:9px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.fav-chip:active{transform:scale(.97)}.fav-chip .fav-star{color:var(--yellow)}.fav-empty{color:var(--muted);font-size:12px;line-height:1.5}.station-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}.station-action{border:1px solid var(--line);background:var(--panel2);color:var(--white);border-radius:999px;padding:9px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.station-action.saved{border-color:var(--yellow);color:var(--yellow)}.station-action:active{transform:scale(.97)}.install-bar{display:none;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 0;padding:12px 14px;border:1px solid var(--yellow);border-radius:12px;background:#2a250f;font-size:12px;line-height:1.45}.install-bar.show{display:flex}.install-bar button{flex:0 0 auto;border:0;border-radius:9px;background:var(--yellow);color:#111;font:inherit;font-size:12px;font-weight:900;padding:10px 13px;cursor:pointer}.support-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}.support-links a{border:1px solid var(--line);background:var(--panel);color:var(--white);text-decoration:none;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:800}.support-links a:active{border-color:var(--yellow)}.live-dot{color:#4ade80;font-weight:900}.sched-dot{color:#f5c400;font-weight:900}.suggest-box{margin:22px 0 4px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.suggest-box h2{margin:0 0 6px;font-size:16px}.suggest-box p{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.5}.suggest-box textarea,.suggest-box input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--white);font:inherit;font-size:14px;padding:11px 12px;margin-bottom:9px}.suggest-box textarea{min-height:84px;resize:vertical}.suggest-box button{border:0;border-radius:10px;background:var(--yellow);color:#111;font:inherit;font-size:13px;font-weight:900;padding:12px 18px;cursor:pointer}.suggest-box button:disabled{opacity:.55}.suggest-status{font-size:12px;margin-top:10px;line-height:1.5}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script></head>
 <body>
 <header><a class="brand-link" href="/" aria-label="JF Transit Live home"><div class="brand"><div class="mark">JF</div><div><strong>JF TRANSIT LIVE</strong><small>NYC • RAIL • TRANSIT</small></div></div></a><div class="header-actions"><details class="header-map-menu" id="rail-map-menu"><summary class="header-link">MAPS ▾</summary><div class="header-map-dropdown"><label class="map-switch-label" for="rail-map-system">Select system</label><select id="rail-map-system" class="map-switch"><option value="njt">NJ Transit</option><option value="lirr">Long Island Rail Road</option><option value="mnr">Metro-North</option></select><div id="rail-map-links"><a href="https://content.njtransit.com/sites/default/files/pdfs/maps/RSM_Geographic_071525_web.pdf" target="_blank" rel="noopener"><b>Train System Map</b><small>Official NJ Transit rail network</small></a><a href="https://www.njtransit.com/maps" target="_blank" rel="noopener"><b>Bus System Maps</b><small>Official NJ Transit bus and area maps</small></a></div></div></details><button class="header-link" id="bus-nav" type="button">BUS ROUTES ↗</button></div></header>
@@ -310,6 +310,14 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
     </div>
   </div>
   <p class="r46-route-note">Choose a route to light up the train's destination display. Only the grey S shuttle is included; other shuttle routes are excluded.</p>
+</section>
+<section class="suggest-box" id="suggestions">
+<h2>💡 Suggestions</h2>
+<p>What should JF Transit Live add next? A station, a feature, a fix — tell us. We read every one.</p>
+<input type="text" id="suggest-name" maxlength="60" placeholder="Your name (optional)" autocomplete="name">
+<textarea id="suggest-message" maxlength="1000" placeholder="Your suggestion..."></textarea>
+<button type="button" id="suggest-send">Send suggestion</button>
+<div class="suggest-status" id="suggest-status" role="status"></div>
 </section>
 </div>
 <footer>
@@ -965,6 +973,41 @@ boothRenderStats();boothRenderComputer();
     }catch(e){}
   }
   track("pageview",{path:location.pathname});
+  var suggestBtn=document.getElementById("suggest-send");
+  if(suggestBtn) suggestBtn.addEventListener("click",function(){
+    var msgEl=document.getElementById("suggest-message");
+    var nameEl=document.getElementById("suggest-name");
+    var status=document.getElementById("suggest-status");
+    var message=msgEl?msgEl.value.trim():"";
+    if(!message){ if(status) status.textContent="Write your suggestion first, then hit send."; if(msgEl) msgEl.focus(); return; }
+    suggestBtn.disabled=true; suggestBtn.textContent="Sending...";
+    if(status) status.textContent="";
+    fetch("https://formsubmit.co/ajax/c9d55b7e139ca82cec7942749eeb5f37",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({
+        name:(nameEl&&nameEl.value.trim())||"JF Transit Live visitor",
+        message:message,
+        _subject:"JF Transit Live suggestion",
+        _template:"table",
+        _captcha:"false"
+      })
+    }).then(function(r){ return r.json().catch(function(){return {};}).then(function(d){ return {ok:r.ok,data:d}; }); })
+    .then(function(res){
+      if(res.ok && String(res.data.success)==="true"){
+        track("suggestion_sent",{});
+        if(msgEl) msgEl.value="";
+        if(status) status.textContent="✅ Got it, thank you! We read every suggestion.";
+        suggestBtn.textContent="Send another";
+      }else{
+        if(status) status.textContent="⚠️ That did not go through. Check your connection and try again.";
+        suggestBtn.textContent="Send suggestion";
+      }
+    }).catch(function(){
+      if(status) status.textContent="⚠️ That did not go through. Check your connection and try again.";
+      suggestBtn.textContent="Send suggestion";
+    }).then(function(){ suggestBtn.disabled=false; });
+  });
   document.querySelectorAll("[data-track]").forEach(function(a){
     a.addEventListener("click",function(){ track("support_click",{link:a.getAttribute("data-track")}); });
   });
