@@ -982,20 +982,16 @@ boothRenderStats();boothRenderComputer();
     if(!message){ if(status) status.textContent="Write your suggestion first, then hit send."; if(msgEl) msgEl.focus(); return; }
     suggestBtn.disabled=true; suggestBtn.textContent="Sending...";
     if(status) status.textContent="";
-    fetch("https://formsubmit.co/ajax/c9d55b7e139ca82cec7942749eeb5f37",{
+    fetch("/api/suggest",{
       method:"POST",
-      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
-        name:(nameEl&&nameEl.value.trim())||"JF Transit Live visitor",
-        message:message,
-        _subject:"JF Transit Live suggestion",
-        _template:"table",
-        _captcha:"false"
+        name:(nameEl&&nameEl.value.trim())||"",
+        message:message
       })
-    }).then(function(r){ return r.json().catch(function(){return {};}).then(function(d){ return {ok:r.ok,data:d}; }); })
+    }).then(function(r){ return {ok:r.ok}; })
     .then(function(res){
-      if(res.ok && String(res.data.success)==="true"){
-        track("suggestion_sent",{});
+      if(res.ok){
         if(msgEl) msgEl.value="";
         if(status) status.textContent="✅ Got it, thank you! We read every suggestion.";
         suggestBtn.textContent="Send another";
