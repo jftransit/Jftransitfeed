@@ -1048,18 +1048,35 @@ boothRenderStats();boothRenderComputer();
     window.addEventListener("load",function(){ navigator.serviceWorker.register("/sw.js").catch(function(){}); });
   }
   var deferredPrompt=null;
+  var installBar=document.getElementById("install-bar");
+  var installBtn=document.getElementById("install-button");
+  var isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var installDismissed=false;
+  try{ installDismissed = localStorage.getItem("jfTransitInstallDismissed")==="1"; }catch(e){}
+  function dismissInstall(){
+    if(installBar) installBar.classList.remove("show");
+    try{ localStorage.setItem("jfTransitInstallDismissed","1"); }catch(e){}
+  }
+  // Apple gives no install button, so tell iPhone/iPad visitors how to add it.
+  if(isIOS && !isStandalone && !installDismissed && installBar){
+    var installText=installBar.querySelector("span");
+    if(installText) installText.innerHTML="<b>Get the JF Transit Live app:</b> tap the <b>Share</b> button below, then <b>Add to Home Screen</b>. One tap arrivals, like an app.";
+    if(installBtn) installBtn.textContent="Got it";
+    installBar.classList.add("show");
+    track("ios_install_hint_shown",{});
+  }
   window.addEventListener("beforeinstallprompt",function(e){
     e.preventDefault(); deferredPrompt=e;
-    var bar=document.getElementById("install-bar"); if(bar) bar.classList.add("show");
+    if(!isStandalone && !installDismissed && installBar) installBar.classList.add("show");
   });
-  var installBtn=document.getElementById("install-button");
   if(installBtn) installBtn.addEventListener("click",function(){
-    if(!deferredPrompt) return;
+    if(!deferredPrompt){ dismissInstall(); return; }
     deferredPrompt.prompt();
     deferredPrompt.userChoice.then(function(choice){
       track("install_prompt",{outcome:choice&&choice.outcome});
       deferredPrompt=null;
-      var bar=document.getElementById("install-bar"); if(bar) bar.classList.remove("show");
+      dismissInstall();
     }).catch(function(){});
   });
   window.addEventListener("appinstalled",function(){ track("app_installed",{}); });
