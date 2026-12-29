@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101114">
-<meta name="description" content="JF Transit Live — NYC subway arrivals and transit updates."><title>JF Transit Live</title>
+<meta name="description" content="JF Transit Live — live NYC subway arrivals, LIRR predictions, NJ Transit & Amtrak schedules, and service alerts. Save your commute stations.">
+<meta property="og:title" content="JF Transit Live"><meta property="og:description" content="Live NYC subway arrivals, service alerts, LIRR, NJ Transit and Amtrak departures.">
+<meta property="og:type" content="website"><meta name="twitter:card" content="summary">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="JF Transit">
+<title>JF Transit Live — NYC Subway Arrivals & Service Alerts</title>
 <style>
 :root{color-scheme:dark;--bg:#101114;--panel:#191b20;--panel2:#202329;--line:#30343d;--yellow:#f5c400;--muted:#a4a9b3;--white:#f7f7f5}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -146,6 +152,9 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 .game-tunnel .game-rails:before{background:linear-gradient(180deg,#d8dce1 0%,#626b75 18%,#c4cbd2 25%,#4b535d 43%,#aeb7c1 52%,#59616b 72%,#d7dce2 82%,#68717b 100%);clip-path:polygon(43% 0,46% 0,29% 100%,24% 100%)}
 .game-tunnel .game-rails:after{background:linear-gradient(180deg,#d8dce1 0%,#626b75 18%,#c4cbd2 25%,#4b535d 43%,#aeb7c1 52%,#59616b 72%,#d7dce2 82%,#68717b 100%);clip-path:polygon(54% 0,57% 0,76% 100%,71% 100%)}
 
+
+/* My Commute + share/install + support links */
+.my-commute{margin:18px 0 4px}.fav-chips{display:flex;flex-wrap:wrap;gap:8px}.fav-chip{display:flex;align-items:center;gap:7px;border:1px solid var(--yellow);background:#2a250f;color:var(--white);border-radius:999px;padding:9px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.fav-chip:active{transform:scale(.97)}.fav-chip .fav-star{color:var(--yellow)}.fav-empty{color:var(--muted);font-size:12px;line-height:1.5}.station-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}.station-action{border:1px solid var(--line);background:var(--panel2);color:var(--white);border-radius:999px;padding:9px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.station-action.saved{border-color:var(--yellow);color:var(--yellow)}.station-action:active{transform:scale(.97)}.install-bar{display:none;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 0;padding:12px 14px;border:1px solid var(--yellow);border-radius:12px;background:#2a250f;font-size:12px;line-height:1.45}.install-bar.show{display:flex}.install-bar button{flex:0 0 auto;border:0;border-radius:9px;background:var(--yellow);color:#111;font:inherit;font-size:12px;font-weight:900;padding:10px 13px;cursor:pointer}.support-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}.support-links a{border:1px solid var(--line);background:var(--panel);color:var(--white);text-decoration:none;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:800}.support-links a:active{border-color:var(--yellow)}.live-dot{color:#4ade80;font-weight:900}.sched-dot{color:#f5c400;font-weight:900}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script></head>
 <body>
 <header><a class="brand-link" href="/" aria-label="JF Transit Live home"><div class="brand"><div class="mark">JF</div><div><strong>JF TRANSIT LIVE</strong><small>NYC • RAIL • TRANSIT</small></div></div></a><div class="header-actions"><details class="header-map-menu" id="rail-map-menu"><summary class="header-link">MAPS ▾</summary><div class="header-map-dropdown"><label class="map-switch-label" for="rail-map-system">Select system</label><select id="rail-map-system" class="map-switch"><option value="njt">NJ Transit</option><option value="lirr">Long Island Rail Road</option><option value="mnr">Metro-North</option></select><div id="rail-map-links"><a href="https://content.njtransit.com/sites/default/files/pdfs/maps/RSM_Geographic_071525_web.pdf" target="_blank" rel="noopener"><b>Train System Map</b><small>Official NJ Transit rail network</small></a><a href="https://www.njtransit.com/maps" target="_blank" rel="noopener"><b>Bus System Maps</b><small>Official NJ Transit bus and area maps</small></a></div></div></details><button class="header-link" id="bus-nav" type="button">BUS ROUTES ↗</button></div></header>
@@ -159,9 +168,16 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
 
 
 <div id="search-results" aria-live="polite"></div>
+<section class="my-commute" id="my-commute" aria-label="My Commute saved stations">
+<div class="section-head" style="margin-top:18px"><h2>⭐ My Commute</h2><span>Saved on this device</span></div>
+<div class="fav-chips" id="fav-chips"></div>
+<p class="fav-empty" id="fav-empty">No saved stations yet. Search a station above, open it, and tap <b>☆ Save station</b> — it'll live here for one-tap arrivals every day.</p>
+</section>
+<div class="install-bar" id="install-bar"><span><b>Add JF Transit Live to your home screen</b> for one-tap arrivals, like an app.</span><button type="button" id="install-button">Install</button></div>
 <section id="arrival-section" hidden>
 <div class="section-head"><h2 id="station-title">Upcoming trains</h2><button class="back" id="back-button" type="button">Change station</button></div>
 <div class="help" id="arrival-updated">Live predictions from MTA</div>
+<div class="station-actions"><button type="button" class="station-action" id="fav-toggle">☆ Save station</button><button type="button" class="station-action" id="share-station">🔗 Share this station</button></div>
 <div class="station-route-panel"><div class="station-route-title">Routes at this station</div><div id="station-routes" class="station-route-chips"></div><div id="station-route-stops" hidden></div></div>
 <div id="arrival-results" aria-live="polite"><div class="panel empty">Loading arrivals…</div></div>
 </section>
@@ -296,7 +312,16 @@ h1{font-size:clamp(29px,7vw,42px);line-height:1.05;margin:9px 0 8px;letter-spaci
   <p class="r46-route-note">Choose a route to light up the train's destination display. Only the grey S shuttle is included; other shuttle routes are excluded.</p>
 </section>
 </div>
-<footer>JF TRANSIT LIVE · An independent transit project<br>Not affiliated with the MTA.</footer>
+<footer>
+<div style="font-size:13px;color:var(--white);font-weight:850">Support JF Transit</div>
+<div class="support-links">
+<a href="https://app.amazecommerce.com/shop/jftransit2" target="_blank" rel="noopener" data-track="merch">👕 Merch</a>
+<a href="https://transitway3.gumroad.com" target="_blank" rel="noopener" data-track="gumroad">📚 Coloring Book & Calendar</a>
+<a href="https://www.patreon.com/jftransit" target="_blank" rel="noopener" data-track="patreon">🚇 Patreon</a>
+<a href="https://buymeacoffee.com/jftransit" target="_blank" rel="noopener" data-track="buymeacoffee">☕ Buy Me a Coffee</a>
+<a href="https://www.youtube.com/@jftransit" target="_blank" rel="noopener" data-track="youtube">▶️ YouTube</a>
+</div>
+JF TRANSIT LIVE · An independent transit project<br>Not affiliated with the MTA. Live times are estimates — always check official MTA alerts before you travel.</footer>
 </main>
 <script>
 let selectedStation=null,arrivalTimer=null,arrivalRequest=0,arrivalAbort=null,allAlerts=[],selectedRoute=null,selectedAlertSeverity="ALL",searchDebounce=null,searchRequest=0,searchAbort=null,activeHubTab="my-routes",allLineRoute=null;
@@ -448,7 +473,7 @@ async function loadArrivals(){
     const d=await r.json();
     if(request!==arrivalRequest||!selectedStation||selectedStation.id!==stationId)return;
     if(!r.ok||d.status!=="ok")throw new Error(d.message||"Could not load arrivals.");
-    $("arrival-updated").textContent="Updated "+new Date(d.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+" · Refreshes every 30 seconds";
+    $("arrival-updated").innerHTML='<span class="live-dot">● LIVE</span> · Updated '+new Date(d.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit",second:"2-digit"})+" · Refreshes every 30 seconds";
     if(!d.arrivals.length){$("arrival-results").innerHTML='<div class="panel empty"><strong>No arrival predictions right now</strong><p class="help">There are no upcoming trains reported for '+esc(selectedStation.name)+'. Try again shortly.</p></div>';return;}
     const trains=[...d.arrivals].sort((a,b)=>Number(a.minutes)-Number(b.minutes)).slice(0,8);
     $("arrival-results").innerHTML='<div class="arrival-intro"><div><strong>Next arrivals</strong><span>Trains expected at '+esc(selectedStation.name)+'</span></div><small>LIVE ESTIMATES</small></div><p class="arrival-disclaimer">These are predicted arrival times — they do not mean the trains are currently at the station.</p><div class="direction-group">'+trains.map(a=>{
@@ -516,7 +541,7 @@ async function commuterRailLoad(rail){
   const response=await fetch('/api/commuter/'+rail+'/stations/'+encodeURIComponent(stationId)+'/arrivals',{cache:"no-store"});
   const data=await response.json();if(state.station?.id!==stationId)return;
   if(!response.ok||data.status!=="ok")throw new Error(data.message||"Could not load train departures.");
-  results.innerHTML='<div class="section-head"><strong>'+esc(stationName)+'</strong><button class="bus-back" type="button" data-rail-back>Change station</button></div><div class="help">Updated '+new Date(data.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+' · '+((rail==="njt"||rail==="amtrak")?"Schedule refreshes every minute":"Refreshes every 20 seconds")+'</div>'+commuterArrivalMarkup(data.arrivals,stationName,rail,data.mode);
+  results.innerHTML='<div class="section-head"><strong>'+esc(stationName)+'</strong><button class="bus-back" type="button" data-rail-back>Change station</button></div><div class="help">'+((rail==="njt"||rail==="amtrak")?'<span class="sched-dot">● SCHEDULED</span> · Published timetable, not live predictions':'<span class="live-dot">● LIVE</span> · Realtime predictions')+' · Updated '+new Date(data.updatedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit",second:"2-digit"})+' · '+((rail==="njt"||rail==="amtrak")?"Schedule refreshes every minute":"Refreshes every 20 seconds")+'</div>'+commuterArrivalMarkup(data.arrivals,stationName,rail,data.mode);
   results.querySelector("[data-rail-back]").addEventListener("click",()=>{
    state.station=null;if(state.timer)clearInterval(state.timer);state.timer=null;
    results.innerHTML='<div class="empty">Search for a station.</div>';
@@ -665,6 +690,8 @@ function renderStationRoutes(station){
 }
 function showArrivals(station){
   selectedStation=station;$("station-title").textContent=station.name;$("arrival-section").hidden=false;
+  try{history.replaceState(null,"","/station/"+encodeURIComponent(station.id));document.title=station.name+" Station — Live Train Arrivals | JF Transit Live";}catch(e){}
+  if(window.jfOnStationShown)window.jfOnStationShown(station);
   renderStationRoutes(station);
   $("arrival-results").innerHTML='<div class="panel live-loading" role="status" aria-live="polite"><div class="train-track"><span class="moving-train" aria-hidden="true">🚇</span></div><strong>Loading live predictions…</strong><small>Checking the tracks for your next train.</small></div>';
   loadArrivals();if(arrivalTimer)clearInterval(arrivalTimer);arrivalTimer=setInterval(loadArrivals,30000);
@@ -672,7 +699,7 @@ function showArrivals(station){
 
 $("station-search").addEventListener("input",e=>{const q=e.target.value.trim();clearTimeout(searchDebounce);if(q.length<2){searchRequest++;$("search-results").innerHTML='<div class="panel empty">Type at least 2 letters to find a station.</div>';return;}searchDebounce=setTimeout(()=>searchStations(q),110);});
 $("search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("station-search").value.trim();clearTimeout(searchDebounce);if(q.length>=2)searchStations(q);});
-$("back-button").addEventListener("click",()=>{selectedStation=null;$("arrival-section").hidden=true;if(arrivalTimer)clearInterval(arrivalTimer);});
+$("back-button").addEventListener("click",()=>{selectedStation=null;$("arrival-section").hidden=true;if(arrivalTimer)clearInterval(arrivalTimer);try{history.replaceState(null,"","/");document.title="JF Transit Live — NYC Subway Arrivals & Service Alerts";}catch(e){}});
 document.querySelectorAll("[data-hub-tab]").forEach(button=>button.addEventListener("click",()=>switchHubTab(button.dataset.hubTab)));
 $("clear-alert-filter").addEventListener("click",()=>{selectedRoute=null;selectedAlertSeverity="ALL";document.querySelectorAll(".line[data-route]").forEach(b=>b.classList.remove("selected"));renderAlerts();});
 $("alert-severity-filters").addEventListener("click",event=>{const button=event.target.closest("[data-alert-severity]");if(!button)return;selectedAlertSeverity=button.dataset.alertSeverity;renderAlerts();});
@@ -926,4 +953,116 @@ document.querySelectorAll("[data-booth-move]").forEach(button=>{const direction=
 function boothInteract(){if(boothNear(180,235,78)){if($("booth-computer").hidden){$("booth-computer").hidden=false;boothRenderComputer();boothFeedback("Computer logged in. Select inventory, upgrades, or staff.");}else $("booth-computer").hidden=true;return;}if(boothNear(300,255,78)){if(!boothBusy)boothOpenCustomer();else boothFeedback("Serve the customer waiting at the window.");return;}boothFeedback("Walk up to the computer or customer window to interact.");}
 boothViewport.addEventListener("click",()=>boothViewport.focus());window.addEventListener("resize",boothUpdateCamera);boothRenderPlayer();
 boothRenderStats();boothRenderComputer();
-</script></body></html>
+</script>
+<script>
+(function(){
+  // ---- Privacy-friendly first-party analytics: aggregate counts only, no cookies, no personal data.
+  function track(event, detail){
+    try{
+      var body = JSON.stringify(Object.assign({event:event}, detail||{}));
+      if(navigator.sendBeacon){ navigator.sendBeacon("/api/track", new Blob([body],{type:"application/json"})); }
+      else{ fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true}).catch(function(){}); }
+    }catch(e){}
+  }
+  track("pageview",{path:location.pathname});
+  document.querySelectorAll("[data-track]").forEach(function(a){
+    a.addEventListener("click",function(){ track("support_click",{link:a.getAttribute("data-track")}); });
+  });
+
+  // ---- My Commute favorites (localStorage, this device only)
+  var KEY="jfTransitFavorites";
+  function loadFavs(){ try{ var v=JSON.parse(localStorage.getItem(KEY)||"[]"); return Array.isArray(v)?v.filter(function(f){return f&&f.id&&f.name;}):[]; }catch(e){ return []; } }
+  function saveFavs(favs){ try{ localStorage.setItem(KEY,JSON.stringify(favs.slice(0,12))); }catch(e){} }
+  function isFav(id){ return loadFavs().some(function(f){return String(f.id)===String(id);}); }
+  function renderFavs(){
+    var favs=loadFavs(), chips=document.getElementById("fav-chips"), empty=document.getElementById("fav-empty");
+    if(!chips) return;
+    empty.style.display = favs.length ? "none" : "";
+    chips.innerHTML = favs.map(function(f,i){
+      return '<button type="button" class="fav-chip" data-fav="'+i+'"><span class="fav-star">★</span>'+esc(f.name)+'</button>';
+    }).join("");
+    chips.querySelectorAll("[data-fav]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var f=loadFavs()[Number(btn.getAttribute("data-fav"))]; if(!f) return;
+        track("favorite_open",{stationId:String(f.id),stationName:f.name});
+        showArrivals({id:f.id,name:f.name,routes:f.routes||[]});
+        document.getElementById("arrival-section").scrollIntoView({behavior:"smooth",block:"start"});
+      });
+    });
+  }
+  function syncFavButton(){
+    var btn=document.getElementById("fav-toggle"); if(!btn||!selectedStation) return;
+    var saved=isFav(selectedStation.id);
+    btn.textContent = saved ? "★ Saved to My Commute" : "☆ Save station";
+    btn.classList.toggle("saved",saved);
+  }
+  window.jfOnStationShown=function(station){
+    syncFavButton();
+    track("station_view",{stationId:String(station.id),stationName:station.name});
+  };
+  var favBtn=document.getElementById("fav-toggle");
+  if(favBtn) favBtn.addEventListener("click",function(){
+    if(!selectedStation) return;
+    var favs=loadFavs();
+    if(isFav(selectedStation.id)){
+      favs=favs.filter(function(f){return String(f.id)!==String(selectedStation.id);});
+      track("favorite_remove",{stationId:String(selectedStation.id)});
+    }else{
+      favs.unshift({id:selectedStation.id,name:selectedStation.name,routes:selectedStation.routes||[]});
+      track("favorite_add",{stationId:String(selectedStation.id),stationName:selectedStation.name});
+    }
+    saveFavs(favs); renderFavs(); syncFavButton();
+  });
+  renderFavs();
+
+  // ---- Share this station
+  var shareBtn=document.getElementById("share-station");
+  if(shareBtn) shareBtn.addEventListener("click",function(){
+    if(!selectedStation) return;
+    var url=location.origin+"/station/"+encodeURIComponent(selectedStation.id);
+    var data={title:selectedStation.name+" — JF Transit Live",text:"Live train arrivals for "+selectedStation.name+" station",url:url};
+    track("share_station",{stationId:String(selectedStation.id)});
+    if(navigator.share){ navigator.share(data).catch(function(){}); }
+    else if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(function(){
+        shareBtn.textContent="✅ Link copied";
+        setTimeout(function(){shareBtn.textContent="🔗 Share this station";},2000);
+      }).catch(function(){ window.prompt("Copy this station link:",url); });
+    }else{ window.prompt("Copy this station link:",url); }
+  });
+
+  // ---- Deep link: /station/<id>
+  var m=location.pathname.match(/^\/station\/([^/]+)\/?$/);
+  if(m){
+    var sid=decodeURIComponent(m[1]);
+    fetch("/api/stations/"+encodeURIComponent(sid)).then(function(r){return r.json();}).then(function(d){
+      if(d&&d.status==="ok"&&d.station){
+        showArrivals(d.station);
+        document.getElementById("arrival-section").scrollIntoView({block:"start"});
+      }
+    }).catch(function(){});
+  }
+
+  // ---- PWA: service worker + install prompt
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",function(){ navigator.serviceWorker.register("/sw.js").catch(function(){}); });
+  }
+  var deferredPrompt=null;
+  window.addEventListener("beforeinstallprompt",function(e){
+    e.preventDefault(); deferredPrompt=e;
+    var bar=document.getElementById("install-bar"); if(bar) bar.classList.add("show");
+  });
+  var installBtn=document.getElementById("install-button");
+  if(installBtn) installBtn.addEventListener("click",function(){
+    if(!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function(choice){
+      track("install_prompt",{outcome:choice&&choice.outcome});
+      deferredPrompt=null;
+      var bar=document.getElementById("install-bar"); if(bar) bar.classList.remove("show");
+    }).catch(function(){});
+  });
+  window.addEventListener("appinstalled",function(){ track("app_installed",{}); });
+})();
+</script>
+</body></html>
