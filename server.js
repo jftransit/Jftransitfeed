@@ -604,6 +604,47 @@ function bump(map, key) {
   if (Object.keys(map).length > 500 && !(clean in map)) return;
   map[clean] = (map[clean] || 0) + 1;
 }
+// Suggestions box: accept instantly, forward to John's inbox in the
+// background (the mail service can take a minute; visitors should not wait).
+const suggestHits = new Map();
+app.post("/api/suggest", (req, res) => {
+  try {
+    const body = req.body || {};
+    if (body.website) return res.json({ status: "ok" }); // honeypot
+    const message = String(body.message || "").trim().slice(0, 1000);
+    const name = String(body.name || "").trim().slice(0, 60) || "JF Transit Live visitor";
+    if (!message) return res.status(400).json({ status: "error", error: "empty" });
+    const ip = String(req.headers["x-forwarded-for"] || req.ip || "unknown").split(",")[0].trim();
+    const now = Date.now();
+    const hits = (suggestHits.get(ip) || []).filter((t) => now - t < 3600000);
+    if (hits.length >= 5) return res.status(429).json({ status: "error", error: "rate_limited" });
+    hits.push(now); suggestHits.set(ip, hits);
+    bump(analytics.events, "suggestion_sent");
+    res.json({ status: "ok" });
+    const payload = JSON.stringify({
+      name, message,
+      _subject: "JF Transit Live suggestion",
+      _template: "table", _captcha: "false",
+    });
+    const forward = (attempt) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 120000);
+      fetch("https://formsubmit.co/ajax/c9d55b7e139ca82cec7942749eeb5f37", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: payload, signal: ctrl.signal,
+      }).then((r) => r.json().catch(() => ({})))
+        .then((d) => { console.log("suggestion forward:", d && d.success, d && d.message); })
+        .catch((e) => {
+          console.log("suggestion forward failed:", e && e.message);
+          if (attempt < 1) setTimeout(() => forward(attempt + 1), 15000);
+        })
+        .finally(() => clearTimeout(timer));
+    };
+    forward(0);
+  } catch (e) { res.status(400).json({ status: "error" }); }
+});
+
 app.post("/api/track", (req, res) => {
   try {
     const body = req.body || {};
